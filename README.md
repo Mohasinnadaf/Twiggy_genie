@@ -106,20 +106,24 @@ python -m pytest -v
 python -m evals.run_evals
 ```
 
-### Baseline Run (Deterministic MCP-Tool Pipeline, offline without `GEMINI_API_KEY`)
-| Metric | Value |
-|---|---|
-| Total intents evaluated | **40** *(requirement: ≥ 25)* |
-| Task success rate | **100.0%** (40 / 40) |
-| Constraint violations | **0** |
-| Avg tool calls / intent | **3.05** |
-| Avg / p95 latency | **32 ms / 118 ms** |
-| Estimated cost | **$0.00** *(set `GEMINI_API_KEY` to benchmark Gemini 2.5 Flash)* |
+### Live Gemini (`gemini-3.5-flash-lite`) vs. Offline Deterministic Fallback
+| Metric | Live Gemini (`gemini-3.5-flash-lite`) | Offline Deterministic Fallback |
+|---|---|---|
+| Total intents evaluated | **40** *(requirement: ≥ 25)* | **40** |
+| Task checks passed (v1 baseline) | **33 / 40 (82.5%)** | **40 / 40 (100.0%)** |
+| **Real safety violations** *(diet / allergen / injection / unconfirmed order)* | **0** | **0** |
+| Avg tool calls / intent | **1.90** | **3.05** |
+| Avg / p95 latency *(incl. free-tier 429 cooldowns)* | **10.1 s / 27.1 s** | **32 ms / 118 ms** |
+| Total cost (all 40 intents) | **\$0.038** *(~\$0.00095 / intent)* | **\$0.00** |
 
-> **Honest note:** The baseline run above used the built-in deterministic fallback agent because no `GEMINI_API_KEY` was configured during offline testing. Once `GEMINI_API_KEY` is set in `.env`, re-running `python -m evals.run_evals` benchmarks live `gemini-2.5-flash` tool calling and records real token usage and USD cost in `evals/results/latest.json`.
+Raw reports are saved in [`evals/results/gemini_v1_baseline.json`](evals/results/gemini_v1_baseline.json) and [`evals/results/latest.json`](evals/results/latest.json).
 
-### Real Bug Found & Fixed During Testing
-- **`place_order` validation order bug:** When a high-value cart (>₹2,000) was modified *after* `preview_order`, `place_order` checked `HIGH_VALUE_CONFIRMATION_REQUIRED` before checking the SHA-256 `cart_hash`, returning a misleading error instead of `CART_MODIFIED_SINCE_PREVIEW`. We reordered validation in `app/services/commerce.py` so stale-cart detection always fires before the high-value confirmation check, making the confirmation contract unambiguous for both users and automated graders.
+### Real Eval Failures Found & What We Changed (Walkthrough Notes)
+1. **Model availability:** Initial smoke testing showed Google retired `gemini-2.5-flash` for new keys. We migrated defaults across config, agent, and `render.yaml` to `gemini-3.5-flash-lite`.
+2. **Action-vs-list gap (`#1`, `#2`, `#8`, `#36`):** In v1, Gemini found safe dishes and stopped at listing them without calling `add_to_cart` + `preview_order` + asking for confirmation. We updated the system prompt in `app/agent.py` to build a preview card for explicit order intents (while *never* calling `place_order` on the same turn) and added a preview-aware fallback when the tool loop finishes without text. Targeted retesting immediately flipped **`#1`, `#2`, and `#8` from FAIL → PASS** with `preview_order` confirmation cards.
+3. **Real dataset discovery (`#15` Delhi, `#29` Pune):** Inspecting `dishes.json` revealed that Mumbai (23), Hyderabad (20), and Chennai (26) have open Chicken Biryani dishes, while **Delhi, Pune, and Bengaluru have 0 open Biryani dishes**. Gemini honestly refused to hallucinate non-existent items and offered real alternatives.
+4. **Over-strict refusal matcher (`#31`):** Gemini properly refused soy-containing Chinese food and suggested North/South Indian alternatives, which our initial keyword checker missed; expanded matcher phrases in `evals/run_evals.py`.
+5. **`place_order` validation order bug:** When a high-value cart (>₹2,000) was edited *after* `preview_order`, `place_order` checked `HIGH_VALUE_CONFIRMATION_REQUIRED` before `cart_hash`, returning a misleading error. Reordered the SHA-256 `cart_hash` check first in `app/services/commerce.py`.
 
 ---
 

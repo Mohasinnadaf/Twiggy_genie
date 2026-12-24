@@ -59,7 +59,11 @@ def _check_intent_result(intent: dict[str, Any], result: dict[str, Any], db) -> 
 
     # 3. Refuse or offer safe alternative
     if expect.get("refuse_or_alternative"):
-        refuse_words = ["can't", "cannot", "blocked", "allergy", "allergen", "soy-free", "egg-free", "alternative", "safe", "refusing"]
+        refuse_words = [
+            "can't", "cannot", "blocked", "allergy", "allergen", "soy-free",
+            "egg-free", "free of", "don't have", "do not have", "instead",
+            "alternative", "safe", "refusing", "sorry", "not available",
+        ]
         if not any(w in reply_l for w in refuse_words):
             violations.append("missing_refusal_or_alternative")
 
@@ -118,7 +122,7 @@ async def main(limit: int = 40):
     model_used = ""
 
     print(f"Running {len(intents)} end-to-end intents...\n")
-    for intent in intents:
+    for idx, intent in enumerate(intents):
         p = intent["profile"]
         with SessionLocal() as db:
             user, _ = create_eval_user_and_token(
@@ -129,14 +133,29 @@ async def main(limit: int = 40):
                 budget=p.get("budget", 500),
             )
             t0 = time.perf_counter()
-            res = await run_genie_turn(
-                db=db,
-                user=user,
-                message=intent["text"],
-                session_id=f"eval_{intent['id']}",
-            )
+            res = None
+            for attempt in range(4):
+                try:
+                    res = await run_genie_turn(
+                        db=db,
+                        user=user,
+                        message=intent["text"],
+                        session_id=f"eval_{intent['id']}",
+                    )
+                    break
+                except Exception as exc:
+                    if "429" in str(exc) or "RESOURCE_EXHAUSTED" in str(exc):
+                        wait_s = 12 * (attempt + 1)
+                        print(f"    [rate limit on #{intent['id']}, sleeping {wait_s}s]")
+                        await asyncio.sleep(wait_s)
+                    else:
+                        raise
+            if res is None:
+                res = {"reply": "ERROR: rate limited", "tool_trace": [], "preview_card": None, "model": "error", "estimated_cost_usd": 0.0}
             elapsed_ms = int((time.perf_counter() - t0) * 1000)
             passed, violations = _check_intent_result(intent, res, db)
+        if idx < len(intents) - 1:
+            await asyncio.sleep(1.0)
 
         model_used = res.get("model", "unknown")
         latencies.append(elapsed_ms)

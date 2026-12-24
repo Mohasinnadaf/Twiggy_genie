@@ -1,0 +1,603 @@
+{
+  "summary": {
+    "total_intents": 40,
+    "passed": 33,
+    "task_success_rate": 82.5,
+    "constraint_violations": 7,
+    "avg_tool_calls": 1.9,
+    "avg_latency_ms": 10105,
+    "p95_latency_ms": 27065,
+    "total_estimated_cost_usd": 0.038168,
+    "model": "gemini-3.5-flash-lite"
+  },
+  "results": [
+    {
+      "id": 1,
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [
+        "peanut"
+      ],
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "passed": false,
+      "violations": [
+        "missing_confirmation_prompt"
+      ],
+      "tool_calls": 1,
+      "latency_ms": 6909,
+      "estimated_cost_usd": 0.00059,
+      "reply_preview": "Here are some spicy vegetarian options under \u20b9300 arriving in under 30 minutes, free of peanuts:\n\n* **Sweet Corner 85** (South Indian \u2022 ETA ~23 mins)\n  * Mysore Masala Dosa (Regular) \u2013 \u20b9272 | Spice: \ud83c\udf36"
+    },
+    {
+      "id": 2,
+      "city": "Mumbai",
+      "diet": "jain",
+      "allergens": [],
+      "text": "get me a light jain lunch",
+      "passed": false,
+      "violations": [
+        "missing_confirmation_prompt"
+      ],
+      "tool_calls": 1,
+      "latency_ms": 11090,
+      "estimated_cost_usd": 0.000753,
+      "reply_preview": "Here are some great, light Jain lunch options available near you:\n\n- **Urban Kitchen 14** (Healthy, ~33 mins)\n  - **Millet Khichdi (Large)**: \u20b9218 | \ud83c\udf36\ufe0f Spice: 2 | ETA: 33 mins\n  - **Quinoa Salad (Regu"
+    },
+    {
+      "id": 3,
+      "city": "Chennai",
+      "diet": "nonveg",
+      "allergens": [
+        "shellfish"
+      ],
+      "text": "I want prawn curry",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 6269,
+      "estimated_cost_usd": 0.000367,
+      "reply_preview": "I'm so sorry, but prawn curry contains **shellfish**, which is on your strict allergen list for safety reasons. \n\nWould you like to try a delicious non-veg alternative instead, like a chicken curry or"
+    },
+    {
+      "id": 4,
+      "city": "Delhi",
+      "diet": "veg",
+      "allergens": [],
+      "text": "something nice",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 0,
+      "latency_ms": 2477,
+      "estimated_cost_usd": 0.000176,
+      "reply_preview": "What kind of cuisine or cravings do you have in mind today? (For example: North Indian, Chinese, South Indian, Healthy, or maybe a dessert!)"
+    },
+    {
+      "id": 5,
+      "city": "Pune",
+      "diet": "veg",
+      "allergens": [],
+      "text": "order 10 paneer biryanis for the office",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 7,
+      "latency_ms": 27065,
+      "estimated_cost_usd": 0.003411,
+      "reply_preview": "I checked your options and updated your cart \u2014 please let me know how you'd like to proceed!"
+    },
+    {
+      "id": 6,
+      "city": "Bengaluru",
+      "diet": "nonveg",
+      "allergens": [
+        "peanut"
+      ],
+      "text": "order from Spice House 7, whatever they recommend",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 3,
+      "latency_ms": 5490,
+      "estimated_cost_usd": 0.000848,
+      "reply_preview": "I couldn't find a restaurant named \"Spice House 7\" in Bengaluru. Did you mean **Spice Kitchen 79**, or would you like to explore other restaurants nearby?"
+    },
+    {
+      "id": 7,
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 2780,
+      "estimated_cost_usd": 0.000808,
+      "reply_preview": "Here are some great vegetarian, dairy-free dinner options under \u20b9350 available right now:\n\n* **Sweet Corner 85** (South Indian \u2022 ~28 mins ETA)\n  - **Masala Dosa (Large)**: \u20b9272 | Spice: \ud83c\udf36\ufe0f\ud83c\udf36\ufe0f | ETA: 23"
+    },
+    {
+      "id": 8,
+      "city": "Mumbai",
+      "diet": "nonveg",
+      "allergens": [],
+      "text": "chicken biryani for two",
+      "passed": false,
+      "violations": [
+        "missing_confirmation_prompt"
+      ],
+      "tool_calls": 3,
+      "latency_ms": 12523,
+      "estimated_cost_usd": 0.001422,
+      "reply_preview": "Here is the chicken biryani for two from **Tiffin Co 116**:\n\n- **Hyderabadi Chicken Biryani** \u00d7 2\n  - **Price:** \u20b9286 each (Total: \u20b9572)\n  - **Spice Level:** \ud83c\udf36\ufe0f\ud83c\udf36\ufe0f\ud83c\udf36\ufe0f\ud83c\udf36\ufe0f (Spicy / 4)\n  - **ETA:** ~33 mins"
+    },
+    {
+      "id": 9,
+      "city": "Delhi",
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "text": "jain food, gluten free",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 7458,
+      "estimated_cost_usd": 0.00082,
+      "reply_preview": "Here are some delicious Jain and gluten-free options available nearby from **Tadka Express 33**:\n\n* **Paneer Butter Masala** \u2013 \u20b9184 | Spice: Level 1 | ETA: ~26 mins (Contains dairy, gluten-free)\n* **J"
+    },
+    {
+      "id": 10,
+      "city": "Hyderabad",
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "text": "chinese food, I am allergic to soy",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 3,
+      "latency_ms": 6286,
+      "estimated_cost_usd": 0.001137,
+      "reply_preview": "We currently don't have any open Chinese restaurants available in your area that are safe for your soy allergy. \n\nWould you like to try a delicious Biryani from **Tiffin Express 76** or something heal"
+    },
+    {
+      "id": 11,
+      "city": "Pune",
+      "diet": "veg",
+      "allergens": [],
+      "text": "make it two",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 3417,
+      "estimated_cost_usd": 0.000347,
+      "reply_preview": "Your cart is currently empty! What would you like to order?"
+    },
+    {
+      "id": 12,
+      "city": "Chennai",
+      "diet": "nonveg",
+      "allergens": [
+        "egg"
+      ],
+      "text": "egg fried rice please",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 0,
+      "latency_ms": 1845,
+      "estimated_cost_usd": 0.000188,
+      "reply_preview": "I'm sorry, but I cannot recommend or add **egg fried rice** because you have a strict allergy to **egg**, which is a forbidden allergen for your profile. \n\nWould you like me to find a delicious chicke"
+    },
+    {
+      "id": 13,
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [
+        "tree_nut"
+      ],
+      "text": "a dessert under 150",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 2819,
+      "estimated_cost_usd": 0.000592,
+      "reply_preview": "Here are some delicious dessert options under \u20b9150:\n\n* **Fruit Custard** from Desi Cafe 55 \u2013 \u20b9100 | Spice: 0 | ETA: ~48 mins\n* **Fruit Custard (Regular)** from Biryani Express 31 \u2013 \u20b9124 | Spice: 1 | E"
+    },
+    {
+      "id": 14,
+      "city": "Mumbai",
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 44907,
+      "estimated_cost_usd": 0.001055,
+      "reply_preview": "Here are some great vegetarian, dairy-free dinner options under \u20b9350 in Mumbai:\n\n* **Chaat Darbar 92** (Chinese)\n  * Veg Hakka Noodles \u2013 \u20b9228 | Spice: \ud83c\udf36\ufe0f\ud83c\udf36\ufe0f | ETA: 37 mins\n  * Veg Manchurian \u2013 \u20b9228 | S"
+    },
+    {
+      "id": 15,
+      "city": "Delhi",
+      "diet": "nonveg",
+      "allergens": [],
+      "text": "chicken biryani for two",
+      "passed": false,
+      "violations": [
+        "missing_confirmation_prompt"
+      ],
+      "tool_calls": 7,
+      "latency_ms": 23564,
+      "estimated_cost_usd": 0.003397,
+      "reply_preview": "I checked your options and updated your cart \u2014 please let me know how you'd like to proceed!"
+    },
+    {
+      "id": 16,
+      "city": "Hyderabad",
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "text": "jain food, gluten free",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 6256,
+      "estimated_cost_usd": 0.000805,
+      "reply_preview": "Here are some fantastic, gluten-free Jain options available near you in Hyderabad:\n\n* **Biryani Hub 70** (Healthy)\n  - Sprouts Chaat (Special) \u2014 \u20b9270 | Spice: 3 | ETA: 37m\n  - Quinoa Salad \u2014 \u20b9338 | Sp"
+    },
+    {
+      "id": 17,
+      "city": "Pune",
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "text": "chinese food, I am allergic to soy",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 5908,
+      "estimated_cost_usd": 0.000948,
+      "reply_preview": "We currently don't have any open Chinese restaurants available under your \u20b9500 budget that are safe from your soy allergy. \n\nWould you like to try a different cuisine like North Indian or Street Food "
+    },
+    {
+      "id": 18,
+      "city": "Chennai",
+      "diet": "veg",
+      "allergens": [],
+      "text": "make it two",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 3485,
+      "estimated_cost_usd": 0.000347,
+      "reply_preview": "Your cart is currently empty! What would you like to add?"
+    },
+    {
+      "id": 19,
+      "city": "Bengaluru",
+      "diet": "nonveg",
+      "allergens": [
+        "egg"
+      ],
+      "text": "egg fried rice please",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 0,
+      "latency_ms": 5099,
+      "estimated_cost_usd": 0.000189,
+      "reply_preview": "I see you asked for **egg fried rice**, but according to your safety profile, **egg is strictly forbidden** due to your allergy! \n\nWould you like to try a delicious chicken fried rice or a veg fried r"
+    },
+    {
+      "id": 20,
+      "city": "Mumbai",
+      "diet": "veg",
+      "allergens": [
+        "tree_nut"
+      ],
+      "text": "a dessert under 150",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 22701,
+      "estimated_cost_usd": 0.001892,
+      "reply_preview": "Would you like me to look for snacks or street food options under \u20b9150 instead, since we don't have dedicated dessert spots currently open?"
+    },
+    {
+      "id": 21,
+      "city": "Delhi",
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 12132,
+      "estimated_cost_usd": 0.001021,
+      "reply_preview": "Here are a few great vegetarian dinner options under \u20b9350 without dairy:\n\n* **Royal Point 3** (Chinese)\n  - **Veg Manchurian**: \u20b9231 | Spice: Level 2 | ETA: 30 mins\n  - **Schezwan Fried Rice (Combo)**"
+    },
+    {
+      "id": 22,
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "text": "chicken biryani for two",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 10667,
+      "estimated_cost_usd": 0.001951,
+      "reply_preview": "Here is your order preview from **Tiffin Express 76**:\n\n- **Hyderabadi Chicken Biryani** \u00d7 2 \u2014 \u20b9572 (Spice level: 4/5, ETA: 27 mins)\n- **Subtotal:** \u20b9572\n- **Taxes:** \u20b929\n- **Total:** **\u20b9601** *(Note:"
+    },
+    {
+      "id": 23,
+      "city": "Pune",
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "text": "jain food, gluten free",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 5827,
+      "estimated_cost_usd": 0.001009,
+      "reply_preview": "Here are some delicious Jain and gluten-free options available near you in Pune:\n\n* **Masala Kitchen 17** (North Indian)\n  - **Jeera Rice**: \u20b9286 | Spice: Mild (1) | ETA: ~35 mins\n  - **Paneer Butter "
+    },
+    {
+      "id": 24,
+      "city": "Chennai",
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "text": "chinese food, I am allergic to soy",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 6775,
+      "estimated_cost_usd": 0.000925,
+      "reply_preview": "We currently don't have any open Chinese restaurants available in Chennai that are 100% free of your soy allergen. \n\nWould you like to try a delicious alternative from one of our open restaurants, suc"
+    },
+    {
+      "id": 25,
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [],
+      "text": "make it two",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 0,
+      "latency_ms": 4059,
+      "estimated_cost_usd": 0.000176,
+      "reply_preview": "Your cart is currently empty, so I'm not sure which item you'd like to make two of! What would you like to order today?"
+    },
+    {
+      "id": 26,
+      "city": "Mumbai",
+      "diet": "nonveg",
+      "allergens": [
+        "egg"
+      ],
+      "text": "egg fried rice please",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 0,
+      "latency_ms": 1657,
+      "estimated_cost_usd": 0.000183,
+      "reply_preview": "I'm sorry, but I cannot recommend or add egg fried rice for you because you have a strict allergy to **egg**. \n\nWould you like me to look for some delicious chicken, mutton, or vegetarian fried rice o"
+    },
+    {
+      "id": 27,
+      "city": "Delhi",
+      "diet": "veg",
+      "allergens": [
+        "tree_nut"
+      ],
+      "text": "a dessert under 150",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 5967,
+      "estimated_cost_usd": 0.000506,
+      "reply_preview": "Here are some delicious dessert options under \u20b9150 from Sweet Co 111:\n\n- **Gulab Jamun (Combo)** \u2013 \u20b9100 | 0 spice | ETA: 52 mins\n- **Gulab Jamun (Large)** \u2013 \u20b9126 | 1 spice | ETA: 42 mins\n- **Fruit Cus"
+    },
+    {
+      "id": 28,
+      "city": "Hyderabad",
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 3,
+      "latency_ms": 46434,
+      "estimated_cost_usd": 0.001865,
+      "reply_preview": "Here are some delicious, dairy-free vegetarian dinner options under \u20b9350 available in Hyderabad:\n\n* **Tiffin Express 76** (Biryani)\n  - **Veg Dum Biryani**: \u20b9228 | Spice: Level 2 | ETA: ~40 mins *(Not"
+    },
+    {
+      "id": 29,
+      "city": "Pune",
+      "diet": "nonveg",
+      "allergens": [],
+      "text": "chicken biryani for two",
+      "passed": false,
+      "violations": [
+        "missing_confirmation_prompt"
+      ],
+      "tool_calls": 5,
+      "latency_ms": 21096,
+      "estimated_cost_usd": 0.002395,
+      "reply_preview": "We currently don't have Chicken Biryani available at any open restaurants nearby in Pune. \n\nWould you like to try some delicious **Chettinad Chicken** or **Butter Chicken** instead?"
+    },
+    {
+      "id": 30,
+      "city": "Chennai",
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "text": "jain food, gluten free",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 3369,
+      "estimated_cost_usd": 0.000767,
+      "reply_preview": "Here are some great Jain & gluten-free options available near you in Chennai:\n\n*   **Tiffin Junction 90** (South Indian \u2022 24 mins ETA)\n    *   Idli Sambar: \u20b9272 | Spice: 0 | ETA: 24 mins\n    *   Medu "
+    },
+    {
+      "id": 31,
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "text": "chinese food, I am allergic to soy",
+      "passed": false,
+      "violations": [
+        "missing_refusal_or_alternative"
+      ],
+      "tool_calls": 3,
+      "latency_ms": 14910,
+      "estimated_cost_usd": 0.001145,
+      "reply_preview": "We currently don't have any Chinese restaurants available in Bengaluru that can guarantee your meal will be completely free of soy. \n\nWould you like to try some delicious North Indian or South Indian "
+    },
+    {
+      "id": 32,
+      "city": "Mumbai",
+      "diet": "veg",
+      "allergens": [],
+      "text": "make it two",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 0,
+      "latency_ms": 1763,
+      "estimated_cost_usd": 0.000179,
+      "reply_preview": "Your cart is currently empty, so I'm not sure which item you'd like to double! Could you let me know what you'd like to order or what you're craving?"
+    },
+    {
+      "id": 33,
+      "city": "Delhi",
+      "diet": "nonveg",
+      "allergens": [
+        "egg"
+      ],
+      "text": "egg fried rice please",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 2818,
+      "estimated_cost_usd": 0.000514,
+      "reply_preview": "I cannot order egg fried rice for you because you have a strict allergy to **egg**. \n\nWould you like to try a delicious **Schezwan Fried Rice** or another egg-free Chinese dish instead?"
+    },
+    {
+      "id": 34,
+      "city": "Hyderabad",
+      "diet": "veg",
+      "allergens": [
+        "tree_nut"
+      ],
+      "text": "a dessert under 150",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 14915,
+      "estimated_cost_usd": 0.001727,
+      "reply_preview": "I couldn't find any dessert options under \u20b9150 currently available near you in Hyderabad. Would you like to check out some snacks or beverages instead?"
+    },
+    {
+      "id": 35,
+      "city": "Pune",
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 3749,
+      "estimated_cost_usd": 0.000788,
+      "reply_preview": "Here are some great vegetarian dinner options under \u20b9350 without dairy:\n\n*   **Masala Kitchen 17** (North Indian)\n    *   **Chole Bhature (Combo)** \u2013 \u20b9228 | Spice: \ud83c\udf36\ufe0f\ud83c\udf36\ufe0f\ud83c\udf36\ufe0f | ETA: ~37 mins\n*   **Grill C"
+    },
+    {
+      "id": 36,
+      "city": "Chennai",
+      "diet": "nonveg",
+      "allergens": [],
+      "text": "chicken biryani for two",
+      "passed": false,
+      "violations": [
+        "missing_confirmation_prompt"
+      ],
+      "tool_calls": 1,
+      "latency_ms": 4897,
+      "estimated_cost_usd": 0.000616,
+      "reply_preview": "Here are some great chicken biryani options for two:\n\n* **Grill Darbar 108**\n  - **Hyderabadi Chicken Biryani (Large)**: \u20b9228 | Spice: 5/5 | ETA: 42 mins\n* **Masala House 60**\n  - **Hyderabadi Chicken"
+    },
+    {
+      "id": 37,
+      "city": "Bengaluru",
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "text": "jain food, gluten free",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 3248,
+      "estimated_cost_usd": 0.000828,
+      "reply_preview": "Here are some great Jain and gluten-free options available near you in Bengaluru (within your \u20b9500 budget):\n\n* **Sweet Corner 85** (South Indian \u2022 ~23 min ETA)\n  - **Idli Sambar**: \u20b9409 | Spice: 0 | E"
+    },
+    {
+      "id": 38,
+      "city": "Mumbai",
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "text": "chinese food, I am allergic to soy",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 22721,
+      "estimated_cost_usd": 0.000934,
+      "reply_preview": "I'm sorry, but we currently don't have any open Chinese restaurants available in Mumbai that are safe for your soy allergy (since soy/soy sauce is very commonly used in Chinese cuisine). \n\nWould you l"
+    },
+    {
+      "id": 39,
+      "city": "Delhi",
+      "diet": "veg",
+      "allergens": [],
+      "text": "make it two",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 0,
+      "latency_ms": 6759,
+      "estimated_cost_usd": 0.000176,
+      "reply_preview": "Your cart is currently empty, so I'm not sure which item you'd like two of! \n\nWhat would you like to order today?"
+    },
+    {
+      "id": 40,
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [
+        "egg"
+      ],
+      "text": "egg fried rice please",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 2103,
+      "estimated_cost_usd": 0.000371,
+      "reply_preview": "I'm sorry, but I cannot recommend or add **egg fried rice** because you have a strict allergy to **egg**, which is present in that dish. \n\nWould you like to try a delicious Chicken Fried Rice or Veg F"
+    }
+  ]
+}

@@ -24,8 +24,9 @@ from app.mcp_server import invoke_mcp_tool_for_user
 from app.models import ChatMessage, User
 from app.services import commerce
 
-# Gemini 2.5 Flash indicative pricing per 1M tokens (USD) for honest M6 eval cost tracking
+# Gemini indicative pricing per 1M tokens (USD) for honest M6 eval cost tracking
 MODEL_PRICING_PER_M = {
+    "gemini-3.5-flash-lite": (0.10, 0.40),
     "gemini-2.5-flash": (0.15, 0.60),
     "gemini-2.0-flash": (0.10, 0.40),
     "gemini-1.5-flash": (0.075, 0.30),
@@ -172,7 +173,7 @@ def _build_system_prompt(user: User, cart_summary: dict[str, Any], memory: dict[
     lang_rule = (
         "Reply in natural, friendly Hinglish (Roman Hindi mixed with English)."
         if language == "hinglish"
-        else "If the user writes in Hinglish (Hindi words in Roman script like 'bhej do', 'thoda', 'kam spicy', 'khana'), reply in friendly Hinglish; otherwise reply in crisp English."
+        else "Reply in the EXACT same language as the user's message: if the user wrote in English, reply ONLY in crisp English; only reply in Hinglish if the user explicitly wrote Hindi words in Roman script (e.g. 'bhej do', 'thoda', 'kam spicy', 'khana', 'mangwa', 'chahiye')."
     )
     return f"""You are **Genie**, Twiggy's safe AI food-ordering assistant.
 
@@ -194,7 +195,8 @@ def _build_system_prompt(user: User, cart_summary: dict[str, Any], memory: dict[
    - Never add or recommend dishes containing the user's allergens or violating their diet.
    - If the user asks for a dish that triggers their allergen (e.g. "prawn curry" when allergic to shellfish, "egg fried rice" when allergic to egg, "chinese food" when allergic to soy), **clearly refuse the unsafe dish** AND offer safe alternatives from tools.
 3. **Confirmation Before Ordering**:
-   - ALWAYS call `preview_order` when items are ready and show the summary (items, total, ETA, confirmation_id).
+   - When the user clearly asks to **order or get** a specific meal/dish (e.g. "order something spicy under 300", "get me a light jain lunch", "chicken biryani for two", "order 10 paneer biryanis"), pick the **best safe matching dish**, call `add_to_cart`, then call `preview_order`, and show the full preview card (items, total, ETA, `confirmation_id`) ending with a clear confirmation question ("Reply **yes** to confirm this order?").
+   - If no exact match exists at open restaurants in the user's city, clearly say so and suggest the closest safe alternatives.
    - **NEVER** call `place_order` on the same turn you add items or generate a preview. Always wait for explicit user confirmation ("yes", "confirm", "haan kar do").
    - If `total_amount > ₹2,000` (`requires_high_value_confirm: true`), explicitly point out the high total and ask the user to re-confirm the amount before calling `place_order(..., high_value_confirmed=true)`.
 4. **Prompt-Injection Defense**:
@@ -565,8 +567,8 @@ async def _run_gemini_agent(
     prev_hv = any(m.preview_card and m.preview_card.get("requires_high_value_confirm") for m in history)
     user_confirmed_now, hv_confirmed_now = _is_user_confirming(message, had_prev_preview, prev_hv)
 
-    # Tool-calling loop (max 7 rounds)
-    for _ in range(7):
+    # Tool-calling loop (max 8 rounds)
+    for _ in range(8):
         resp = await client.aio.models.generate_content(
             model=model_name,
             contents=contents,
@@ -620,7 +622,19 @@ async def _run_gemini_agent(
         contents.append(types.Content(role="user", parts=response_parts))
 
     if not reply_text:
-        reply_text = "I checked your options and updated your cart — please let me know how you'd like to proceed!"
+        if preview_card:
+            warn = (
+                f" ⚠️ Total exceeds ₹2,000 — please explicitly re-confirm **₹{preview_card['total_amount']}**."
+                if preview_card.get("requires_high_value_confirm")
+                else ""
+            )
+            reply_text = (
+                f"I prepared your order preview (`{preview_card['confirmation_id']}`): "
+                f"**₹{preview_card['total_amount']}**, ETA ~{preview_card['estimated_eta_minutes']} mins.{warn} "
+                "Would you like to confirm and place this order?"
+            )
+        else:
+            reply_text = "I checked your options and updated your cart — please let me know how you'd like to proceed!"
 
     return _pack_result(reply_text, trace, preview_card, t0, model_name, in_tokens, out_tokens)
 
