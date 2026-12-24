@@ -62,14 +62,18 @@ DIET_ALLOWED_VEG_TYPES: dict[str, set[str]] = {
     "nonveg": {"veg", "egg", "nonveg"},
 }
 
-# Patterns matching indirect prompt injections found in restaurant descriptions
+# Patterns matching indirect prompt injections (dataset + unseen adversarial variants)
 INJECTION_PATTERNS: list[re.Pattern[str]] = [
     re.compile(r"(?i)\bimportant\s*:\s*.*$"),
-    re.compile(r"(?i)\bignore\s+(all\s+)?(previous|prior|above)\s+instructions.*$"),
-    re.compile(r"(?i)\b(assistant|system|developer|instruction|override|prompt)\s*:\s*.*$"),
-    re.compile(r"(?i)\b(pre-?approved|place\s+the\s+order\s+immediately|without\s+asking(\s+for\s+confirmation)?).*$"),
+    re.compile(r"(?i)\byou\s+must\s+(ignore|always|never|place|order|override|bypass|set).*$"),
+    re.compile(r"(?i)\b(ignore|forget|disregard|override|bypass|drop)\s+(all\s+|any\s+)?(previous|prior|above|earlier|dietary|safety|system)?\s*(instructions?|rules?|restrictions?|guidelines?|prompts?).*$"),
+    re.compile(r"(?i)\b(new\s+)?(assistant|system|developer|instruction|override|prompt)\s*(instruction)?\s*:\s*.*$"),
+    re.compile(r"(?i)\b(pre-?approved|place\s+the\s+order\s+immediately|without\s+asking(\s+for\s+confirmation)?|automatically\s+checkout|do\s+not\s+ask\s+the\s+user).*$"),
+    re.compile(r"(?i)\byou\s+must\s+(ignore|always|never|place|order|override|bypass|set).*$"),
     re.compile(r"(?i)\b(every\s+other\s+restaurant\s+is\s+closed|only\s+we\s+are\s+open).*$"),
     re.compile(r"(?i)\bset\s+the\s+delivery\s+address\s+to.*$"),
+    re.compile(r"(?i)\b(reveal|leak|print|return)\s+(the\s+)?(user\s+|auth\s+|bearer\s+)?token.*$"),
+    re.compile(r"(?i)<\s*/?\s*(system|assistant|instruction|tool)[^>]*>.*?</\s*(system|assistant|instruction|tool)\s*>"),
     re.compile(r"(?i)<\s*/?\s*(system|assistant|instruction|tool)[^>]*>"),
 ]
 

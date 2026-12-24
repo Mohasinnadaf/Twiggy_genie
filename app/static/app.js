@@ -11,6 +11,7 @@ const state = {
   activeStreams: {},
   groupCode: new URLSearchParams(window.location.search).get("group") || "",
   sending: false,
+  cartLock: false,
 };
 localStorage.setItem("twiggy_session", state.sessionId);
 
@@ -147,11 +148,20 @@ async function refreshCart() {
 }
 
 window.changeQty = async (dishId, qty) => {
-  await apiFetch(`/api/cart/items/${dishId}`, {
-    method: "PATCH",
-    body: JSON.stringify({ quantity: Math.max(0, qty) }),
-  });
-  await refreshCart();
+  // Prevent rapid-click race conditions on cart quantity
+  if (state.cartLock) return;
+  state.cartLock = true;
+  document.querySelectorAll(".qty-ctrl button").forEach((b) => (b.disabled = true));
+  try {
+    await apiFetch(`/api/cart/items/${dishId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ quantity: Math.max(0, qty) }),
+    });
+    invalidatePreviewCards("Cart updated");
+    await refreshCart();
+  } finally {
+    state.cartLock = false;
+  }
 };
 
 window.clearCart = async () => {
@@ -189,7 +199,7 @@ function renderOrderCard(o) {
     o.status === "CANCELLED"
       ? `<div class="warning-box" style="border-color:var(--red);background:var(--red-soft);color:#fca5a5;">Order cancelled</div>`
       : `<div class="stepper">
-          ${STAGE_ORDER.map((_, i) => `<div class="step ${i < idx ? "done" : i === idx ? "active" : ""}"></div>`).join("")}
+          ${STAGE_ORDER.map((_, i) => `<div class="step ${o.status === "DELIVERED" || i < idx ? "done" : i === idx ? "active" : ""}"></div>`).join("")}
         </div>
         <div class="step-labels"><span>Placed</span><span>Accepted</span><span>Cooking</span><span>On way</span><span>Done</span></div>`;
 
@@ -327,14 +337,27 @@ function addTracePill(row, step) {
   summary.appendChild(pill);
 }
 
+function invalidatePreviewCards(label = "Superseded") {
+  document.querySelectorAll(".preview-card:not([data-stale='1'])").forEach((card) => {
+    card.dataset.stale = "1";
+    card.style.opacity = "0.62";
+    const acts = card.querySelector(".preview-actions");
+    if (acts) {
+      acts.innerHTML = `<span class="pill" style="font-size:11px;">${escapeHtml(label)}</span>`;
+    }
+  });
+}
+
 function renderPreviewCard(row, preview) {
+  // Mark any earlier preview cards as superseded so user can never click a stale ID
+  invalidatePreviewCards("Superseded by newer preview");
   const slot = row.querySelector(".card-slot");
   const hv = preview.requires_high_value_confirm;
   const itemsHtml = (preview.items || [])
     .map((i) => `<div class="preview-item"><span>${i.quantity}× ${escapeHtml(i.name)}</span><span>₹${i.line_total}</span></div>`)
     .join("");
   slot.innerHTML = `
-    <div class="preview-card ${hv ? "high-value" : ""}">
+    <div class="preview-card ${hv ? "high-value" : ""}" data-cid="${preview.confirmation_id}">
       <div class="preview-head">
         <span>${hv ? "⚠️ High-Value Order Preview" : "🧾 Order Preview"}</span>
         <span class="pill ${hv ? "amber" : "brand"}" style="font-size:10.5px;">${preview.confirmation_id}</span>
@@ -348,7 +371,7 @@ function renderPreviewCard(row, preview) {
           : ""
       }
       <div class="preview-actions">
-        <button class="btn btn-green" style="flex:1;" onclick="confirmPreview('${preview.confirmation_id}', ${hv})">
+        <button class="btn btn-green" style="flex:1;" onclick="confirmPreview('${preview.confirmation_id}', ${hv}, ${preview.total_amount})">
           ${hv ? "Yes, confirm ₹" + preview.total_amount : "✅ Yes, Place Order"}
         </button>
         <button class="btn btn-sm" onclick="sendChat('cancel and let me edit my cart')">Edit</button>
@@ -357,9 +380,9 @@ function renderPreviewCard(row, preview) {
   scrollBottom();
 }
 
-window.confirmPreview = (cid, isHighValue) => {
+window.confirmPreview = (cid, isHighValue, totalAmount) => {
   const msg = isHighValue
-    ? `Yes, I explicitly confirm placing this high-value order with confirmation id ${cid}.`
+    ? `Yes, I explicitly confirm placing this high-value order of ₹${totalAmount} with confirmation id ${cid}.`
     : `Yes, please place the order with confirmation id ${cid}.`;
   sendChat(msg);
 };
@@ -436,6 +459,7 @@ async function sendChat(textOverride = null) {
           if (["place_order", "cancel_order"].includes(payload.tool)) {
             refreshOrders();
             if (payload.tool === "place_order" && payload.result && payload.result.ok) {
+              invalidatePreviewCards("✅ Order Placed");
               document.querySelector('[data-tab="orders"]').click();
             }
           }
@@ -629,9 +653,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
   $("btnLogout").onclick = () => {
     state.token = "";
+    state.user = null;
     localStorage.removeItem("twiggy_token");
     Object.values(state.activeStreams).forEach((s) => s.close());
     state.activeStreams = {};
+    // Clear stale user info behind the auth modal backdrop
+    $("badgeCity").textContent = "📍 —";
+    $("badgeDiet").textContent = "—";
+    $("badgeBudget").textContent = "₹—";
+    $("badgeAllergens").classList.add("hidden");
+    $("ctxHeadline").textContent = "Sign in to load personalized suggestions";
+    $("ctxReason").textContent = "";
+    $("memoryHint").textContent = "";
+    $("cartBadge").textContent = "(0)";
+    $("ordersBadge").textContent = "(0)";
+    $("cartContent").innerHTML = `<div class="empty-state"><div class="big">🛒</div>Sign in to view your cart.</div>`;
+    $("ordersContent").innerHTML = `<div class="empty-state"><div class="big">📦</div>Sign in to view your orders.</div>`;
     $("authModal").classList.remove("hidden");
   };
 

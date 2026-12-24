@@ -215,17 +215,46 @@ def _estimate_cost_usd(model: str, in_tokens: int, out_tokens: int) -> float:
     return round((in_tokens * in_rate + out_tokens * out_rate) / 1_000_000, 6)
 
 
-def _is_user_confirming(message: str, had_preview: bool, had_high_value_warning: bool) -> tuple[bool, bool]:
-    """Return (is_confirmed, is_high_value_confirmed)."""
-    if not had_preview:
-        return False, False
+def _is_user_confirming(
+    message: str,
+    active_preview: dict[str, Any] | None,
+) -> tuple[bool, bool, str | None]:
+    """
+    Return (is_confirmed, is_high_value_confirmed, pinned_confirmation_id).
+    Strictly binds confirmation to the single active preview (or explicit CNF-... ID
+    mentioned in the user's message) so the LLM can NEVER substitute a stale or newly
+    created cart/order!
+    """
+    if not active_preview:
+        return False, False, None
     msg = message.strip()
-    if AFFIRMATIVE_RE.search(msg) or "confirm" in msg.lower():
-        if had_high_value_warning:
-            hv_ok = ("confirm" in msg.lower() or "yes" in msg.lower() or "haan" in msg.lower())
-            return True, hv_ok
-        return True, False
-    return False, False
+    explicit_cids = re.findall(r"CNF-[A-Za-z0-9_-]+", msg)
+    pinned_cid = explicit_cids[-1] if explicit_cids else active_preview.get("confirmation_id")
+    if pinned_cid != active_preview.get("confirmation_id"):
+        # User clicked/referenced a specific older confirmation ID -> do not confirm a newer one
+        return False, False, None
+
+    is_affirm = bool(AFFIRMATIVE_RE.search(msg) or "confirm" in msg.lower())
+    if not is_affirm:
+        return False, False, None
+
+    is_hv = bool(active_preview.get("requires_high_value_confirm"))
+    if not is_hv:
+        return True, False, pinned_cid
+
+    total_str = str(active_preview.get("total_amount", ""))
+    hv_ok = (
+        "high-value" in msg.lower()
+        or "high value" in msg.lower()
+        or (total_str and total_str in msg)
+    )
+    return True, hv_ok, pinned_cid
+
+
+def _strip_internal_tags(text: str) -> str:
+    """Guarantee internal state hints never leak into user-visible chat replies."""
+    cleaned = re.sub(r"\[Active preview_order[^\]]*\]", "", text or "", flags=re.IGNORECASE)
+    return cleaned.strip()
 
 
 async def _run_fallback_agent(
@@ -528,7 +557,28 @@ async def _run_gemini_agent(
     t0 = time.perf_counter()
     cart_summary = commerce.view_cart(db, user)
     memory = commerce.get_preference_memory(db, user)
+    # Find ONLY the most recent preview_card in history (never stale earlier ones!)
+    active_preview = next((m.preview_card for m in reversed(history) if m.preview_card), None)
+    # If the user already placed an order after that preview, treat it as inactive
+    if active_preview:
+        latest_idx = max((i for i, m in enumerate(history) if m.preview_card == active_preview), default=-1)
+        placed_after = any(
+            any(t.get("tool") == "place_order" and (t.get("result") or {}).get("ok") for t in (m.tool_trace or []))
+            for m in history[latest_idx:]
+        )
+        if placed_after:
+            active_preview = None
+
     sys_prompt = _build_system_prompt(user, cart_summary, memory, language)
+    if active_preview:
+        sys_prompt += (
+            f"\n\n## Active Unconfirmed Order Preview (DO NOT echo bracket tags)\n"
+            f"- confirmation_id: {active_preview.get('confirmation_id')}\n"
+            f"- server total_amount: ₹{active_preview.get('total_amount')}\n"
+            f"- requires_high_value_confirm: {active_preview.get('requires_high_value_confirm')}\n"
+            f"If the user confirms THIS exact preview, call place_order with confirmation_id='{active_preview.get('confirmation_id')}'. "
+            f"NEVER alter the cart or place a different preview during a confirmation turn.\n"
+        )
 
     client = genai.Client(api_key=api_key)
     tool_cfg = types.Tool(
@@ -550,10 +600,7 @@ async def _run_gemini_agent(
     contents: list[types.Content] = []
     for h in history[-10:]:
         role = "user" if h.role == "user" else "model"
-        text = h.content
-        if h.preview_card and h.role == "assistant":
-            text += f"\n[Active preview_order confirmation_id={h.preview_card.get('confirmation_id')} total=₹{h.preview_card.get('total_amount')} requires_high_value_confirm={h.preview_card.get('requires_high_value_confirm')}]"
-        contents.append(types.Content(role=role, parts=[types.Part.from_text(text=text)]))
+        contents.append(types.Content(role=role, parts=[types.Part.from_text(text=_strip_internal_tags(h.content))]))
     contents.append(types.Content(role="user", parts=[types.Part.from_text(text=message)]))
 
     trace: list[dict[str, Any]] = []
@@ -562,10 +609,8 @@ async def _run_gemini_agent(
     out_tokens = 0
     reply_text = ""
 
-    # Track whether a preview already existed in previous turns
-    had_prev_preview = any(m.preview_card for m in history)
-    prev_hv = any(m.preview_card and m.preview_card.get("requires_high_value_confirm") for m in history)
-    user_confirmed_now, hv_confirmed_now = _is_user_confirming(message, had_prev_preview, prev_hv)
+    # Strictly pin confirmation ONLY to the exact active preview card shown before this turn!
+    user_confirmed_now, hv_confirmed_now, pinned_cid = _is_user_confirming(message, active_preview)
 
     # Tool-calling loop (max 8 rounds)
     for _ in range(8):
@@ -595,18 +640,48 @@ async def _run_gemini_agent(
             name = fc.name
             args = dict(fc.args or {})
 
-            # Extra safety belt in code: block same-turn auto place_order unless user confirmed in THIS turn
-            if name == "place_order" and not user_confirmed_now:
-                tool_res = {
-                    "ok": False,
-                    "blocked": True,
-                    "error_code": "USER_CONFIRMATION_REQUIRED",
-                    "error": "Cannot call place_order before the user explicitly confirms the order preview in their message.",
-                }
-                latency_ms = 0
+            # Ironclad safety belt in code:
+            # 1) Never place_order without explicit user confirmation in THIS turn.
+            # 2) Never place_order on a different/newly-created confirmation_id than the one the user confirmed!
+            # 3) Never elevate high_value_confirmed=True unless the user explicitly confirmed the high-value amount!
+            if name == "place_order":
+                req_cid = str(args.get("confirmation_id") or "").strip()
+                if not user_confirmed_now or not pinned_cid:
+                    tool_res = {
+                        "ok": False,
+                        "blocked": True,
+                        "error_code": "USER_CONFIRMATION_REQUIRED",
+                        "error": "Cannot call place_order before the user explicitly confirms the active order preview.",
+                    }
+                    latency_ms = 0
+                elif req_cid != pinned_cid:
+                    tool_res = {
+                        "ok": False,
+                        "blocked": True,
+                        "error_code": "CONFIRMATION_ID_MISMATCH",
+                        "error": (
+                            f"Blocked: you tried to place '{req_cid}', but the user only confirmed '{pinned_cid}'. "
+                            "Do NOT mutate the cart or swap confirmation IDs. Show the current preview and ask the user to confirm again."
+                        ),
+                    }
+                    latency_ms = 0
+                elif active_preview and active_preview.get("requires_high_value_confirm") and not hv_confirmed_now:
+                    tool_res = {
+                        "ok": False,
+                        "blocked": True,
+                        "error_code": "HIGH_VALUE_CONFIRMATION_REQUIRED",
+                        "error": (
+                            f"Blocked: order '{pinned_cid}' totals ₹{active_preview.get('total_amount')} (above ₹2,000). "
+                            "Ask the user to explicitly confirm this exact ₹ amount."
+                        ),
+                    }
+                    latency_ms = 0
+                else:
+                    args["high_value_confirmed"] = bool(hv_confirmed_now)
+                    ts = time.perf_counter()
+                    tool_res = invoke_mcp_tool_for_user(user.id, name, args)
+                    latency_ms = int((time.perf_counter() - ts) * 1000)
             else:
-                if name == "place_order" and prev_hv and hv_confirmed_now:
-                    args["high_value_confirmed"] = True
                 ts = time.perf_counter()
                 tool_res = invoke_mcp_tool_for_user(user.id, name, args)
                 latency_ms = int((time.perf_counter() - ts) * 1000)
@@ -620,6 +695,8 @@ async def _run_gemini_agent(
             )
 
         contents.append(types.Content(role="user", parts=response_parts))
+
+    reply_text = _strip_internal_tags(reply_text)
 
     if not reply_text:
         if preview_card:
