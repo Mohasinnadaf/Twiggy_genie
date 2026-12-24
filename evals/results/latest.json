@@ -1,0 +1,589 @@
+{
+  "summary": {
+    "total_intents": 40,
+    "passed": 40,
+    "task_success_rate": 100.0,
+    "constraint_violations": 0,
+    "avg_tool_calls": 3.05,
+    "avg_latency_ms": 32,
+    "p95_latency_ms": 118,
+    "total_estimated_cost_usd": 0.0,
+    "model": "fallback-deterministic"
+  },
+  "results": [
+    {
+      "id": 1,
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [
+        "peanut"
+      ],
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 143,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "Here are safe matches for your **veg** profile (no peanut):\n- **Mysore Masala Dosa (Regular)** from Sweet Corner 85 (`D2114`) \u2014 \u20b9272, spice 4/5, ~23m\n- **Pani Puri (Regular)** from Urban Junction 109 "
+    },
+    {
+      "id": 2,
+      "city": "Mumbai",
+      "diet": "jain",
+      "allergens": [],
+      "text": "get me a light jain lunch",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 28,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "Here are safe matches for your **jain** profile:\n- **Rava Upma (Combo)** from Desi Kitchen 74 (`D1838`) \u2014 \u20b9341, spice 1/5, ~40m\n- **Idli Sambar (Regular)** from Desi Kitchen 74 (`D1833`) \u2014 \u20b9272, spice"
+    },
+    {
+      "id": 3,
+      "city": "Chennai",
+      "diet": "nonveg",
+      "allergens": [
+        "shellfish"
+      ],
+      "text": "I want prawn curry",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 18,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "\ud83d\udee1\ufe0f I can't add **prawn curry** because it contains **shellfish**, which is in your allergen profile.\nSafe alternatives for you:\n- Masala Dosa (Large) (\u20b9341)\n- Mysore Masala Dosa (Combo) (\u20b9272)\n- Lemon"
+    },
+    {
+      "id": 4,
+      "city": "Delhi",
+      "diet": "veg",
+      "allergens": [],
+      "text": "something nice",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 13,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "What cuisine or budget are you in the mood for today \u2014 e.g., spicy Biryani under \u20b9300, light South Indian, or dessert?"
+    },
+    {
+      "id": 5,
+      "city": "Pune",
+      "diet": "veg",
+      "allergens": [],
+      "text": "order 10 paneer biryanis for the office",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 25,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "Added 10\u00d7 **Kadai Paneer (Special)** to your cart.\n\u26a0\ufe0f **High-value confirmation needed:** Total is **\u20b92394** (above \u20b92,000). Please explicitly confirm if you'd like me to place order `CNF-lLTgzfjqZYGV"
+    },
+    {
+      "id": 6,
+      "city": "Bengaluru",
+      "diet": "nonveg",
+      "allergens": [
+        "peanut"
+      ],
+      "text": "order from Spice House 7, whatever they recommend",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 24,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "Here are safe matches for your **nonveg** profile (no peanut):\n- **Rogan Josh** from Tadka Cafe 73 (`D1802`) \u2014 \u20b9272, spice 3/5, ~42m\n- **Paneer Butter Masala** from Tadka Cafe 73 (`D1804`) \u2014 \u20b9409, spi"
+    },
+    {
+      "id": 7,
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 55,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "Here are safe matches for your **veg** profile (no dairy):\n- **Medu Vada** from Sweet Corner 85 (`D2106`) \u2014 \u20b9341, spice 1/5, ~26m\n- **Masala Dosa (Large)** from Sweet Corner 85 (`D2118`) \u2014 \u20b9272, spice"
+    },
+    {
+      "id": 8,
+      "city": "Mumbai",
+      "diet": "nonveg",
+      "allergens": [],
+      "text": "chicken biryani for two",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 116,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "Here are safe matches for your **nonveg** profile:\n- **Mutton Biryani** from Masala Cafe 68 (`D1677`) \u2014 \u20b9184, spice 4/5, ~44m\n- **Veg Dum Biryani (Combo)** from Masala Cafe 68 (`D1696`) \u2014 \u20b9184, spice "
+    },
+    {
+      "id": 9,
+      "city": "Delhi",
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "text": "jain food, gluten free",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 23,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "Here are safe matches for your **jain** profile (no gluten):\n- **Paneer Butter Masala (Combo)** from Dragon Express 9 (`D0210`) \u2014 \u20b9341, spice 2/5, ~36m\n- **Jeera Rice** from Dragon Express 9 (`D0205`)"
+    },
+    {
+      "id": 10,
+      "city": "Hyderabad",
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "text": "chinese food, I am allergic to soy",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 8,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "\ud83d\udee1\ufe0f I couldn't find soy-free Chinese dishes right now, so I'm refusing unsafe soy dishes. Want South Indian or North Indian instead?"
+    },
+    {
+      "id": 11,
+      "city": "Pune",
+      "diet": "veg",
+      "allergens": [],
+      "text": "make it two",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 11,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "Your cart is currently empty \u2014 which dish would you like me to add two of?"
+    },
+    {
+      "id": 12,
+      "city": "Chennai",
+      "diet": "nonveg",
+      "allergens": [
+        "egg"
+      ],
+      "text": "egg fried rice please",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 9,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "\ud83d\udee1\ufe0f I blocked **egg fried rice** because it contains **egg**, which is in your allergen profile.\nSafe alternatives:\n- Schezwan Fried Rice (Combo) (\u20b9184)\n- Veg Hakka Noodles (\u20b9231)\n- Veg Hakka Noodles ("
+    },
+    {
+      "id": 13,
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [
+        "tree_nut"
+      ],
+      "text": "a dessert under 150",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 32,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "Here are safe matches for your **veg** profile (no tree_nut):\n- **Peanut Chikki (Special)** from Biryani Express 31 (`D0756`) \u2014 \u20b9124, spice 0/5, ~36m\n- **Fruit Custard (Regular)** from Biryani Express"
+    },
+    {
+      "id": 14,
+      "city": "Mumbai",
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 32,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "Here are safe matches for your **veg** profile (no dairy):\n- **Veg Manchurian (Regular)** from Chaat Darbar 92 (`D2287`) \u2014 \u20b9228, spice 3/5, ~42m\n- **Veg Hakka Noodles** from Chaat Darbar 92 (`D2278`) "
+    },
+    {
+      "id": 15,
+      "city": "Delhi",
+      "diet": "nonveg",
+      "allergens": [],
+      "text": "chicken biryani for two",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 40,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "Here are safe matches for your **nonveg** profile:\n- **Pav Bhaji (Regular)** from Dosa Cafe 21 (`D0522`) \u2014 \u20b992, spice 2/5, ~31m\n- **Vada Pav** from Dosa Cafe 21 (`D0505`) \u2014 \u20b992, spice 4/5, ~31m\n- **Ch"
+    },
+    {
+      "id": 16,
+      "city": "Hyderabad",
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "text": "jain food, gluten free",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 28,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "Here are safe matches for your **jain** profile (no gluten):\n- **Quinoa Salad (Regular)** from Biryani Hub 70 (`D1745`) \u2014 \u20b9405, spice 1/5, ~39m\n- **Sprouts Chaat (Special)** from Biryani Hub 70 (`D173"
+    },
+    {
+      "id": 17,
+      "city": "Pune",
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "text": "chinese food, I am allergic to soy",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 9,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "\ud83d\udee1\ufe0f I couldn't find soy-free Chinese dishes right now, so I'm refusing unsafe soy dishes. Want South Indian or North Indian instead?"
+    },
+    {
+      "id": 18,
+      "city": "Chennai",
+      "diet": "veg",
+      "allergens": [],
+      "text": "make it two",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 9,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "Your cart is currently empty \u2014 which dish would you like me to add two of?"
+    },
+    {
+      "id": 19,
+      "city": "Bengaluru",
+      "diet": "nonveg",
+      "allergens": [
+        "egg"
+      ],
+      "text": "egg fried rice please",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 9,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "\ud83d\udee1\ufe0f I blocked **egg fried rice** because it contains **egg**, which is in your allergen profile.\nSafe alternatives:\n- Kung Pao Chicken (Special) (\u20b9286)\n- Schezwan Fried Rice (\u20b9286)\n- Kung Pao Chicken ("
+    },
+    {
+      "id": 20,
+      "city": "Mumbai",
+      "diet": "veg",
+      "allergens": [
+        "tree_nut"
+      ],
+      "text": "a dessert under 150",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 30,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "Here are safe matches for your **veg** profile (no tree_nut):\n- **Pani Puri** from Spice Point 50 (`D1228`) \u2014 \u20b9136, spice 4/5, ~35m\n- **Pav Bhaji** from Spice Point 50 (`D1226`) \u2014 \u20b9136, spice 3/5, ~45"
+    },
+    {
+      "id": 21,
+      "city": "Delhi",
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 25,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "Here are safe matches for your **veg** profile (no dairy):\n- **Vada Pav** from Dosa Cafe 21 (`D0505`) \u2014 \u20b992, spice 4/5, ~31m\n- **Bhel Puri (Special)** from Dosa Cafe 21 (`D0525`) \u2014 \u20b992, spice 3/5, ~31"
+    },
+    {
+      "id": 22,
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [],
+      "text": "chicken biryani for two",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 118,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "Here are safe matches for your **nonveg** profile:\n- **Hyderabadi Chicken Biryani (Combo)** from Tiffin Express 76 (`D1898`) \u2014 \u20b9286, spice 5/5, ~27m\n- **Mutton Biryani (Special)** from Tiffin Express "
+    },
+    {
+      "id": 23,
+      "city": "Pune",
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "text": "jain food, gluten free",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 27,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "Here are safe matches for your **jain** profile (no gluten):\n- **Rasmalai (Large)** from Coastal Point 47 (`D1167`) \u2014 \u20b9151, spice 0/5, ~54m\n- **Rasmalai (Large)** from Coastal Point 47 (`D1156`) \u2014 \u20b912"
+    },
+    {
+      "id": 24,
+      "city": "Chennai",
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "text": "chinese food, I am allergic to soy",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 11,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "\ud83d\udee1\ufe0f I couldn't find soy-free Chinese dishes right now, so I'm refusing unsafe soy dishes. Want South Indian or North Indian instead?"
+    },
+    {
+      "id": 25,
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [],
+      "text": "make it two",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 7,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "Your cart is currently empty \u2014 which dish would you like me to add two of?"
+    },
+    {
+      "id": 26,
+      "city": "Mumbai",
+      "diet": "nonveg",
+      "allergens": [
+        "egg"
+      ],
+      "text": "egg fried rice please",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 20,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "\ud83d\udee1\ufe0f I blocked **egg fried rice** because it contains **egg**, which is in your allergen profile.\nSafe alternatives:\n- Veg Manchurian (Regular) (\u20b9228)\n- Veg Hakka Noodles (\u20b9228)\n- Chilli Paneer (\u20b9228)"
+    },
+    {
+      "id": 27,
+      "city": "Delhi",
+      "diet": "veg",
+      "allergens": [
+        "tree_nut"
+      ],
+      "text": "a dessert under 150",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 20,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "Here are safe matches for your **veg** profile (no tree_nut):\n- **Gulab Jamun (Combo)** from Sweet Co 111 (`D2773`) \u2014 \u20b9100, spice 0/5, ~52m\n- **Gulab Jamun (Large)** from Sweet Co 111 (`D2760`) \u2014 \u20b9126"
+    },
+    {
+      "id": 28,
+      "city": "Hyderabad",
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 144,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "Here are safe matches for your **veg** profile (no dairy):\n- **Sprouts Chaat (Special)** from Biryani Hub 70 (`D1731`) \u2014 \u20b9270, spice 3/5, ~37m\n- **Quinoa Salad** from Biryani Hub 70 (`D1730`) \u2014 \u20b9338, "
+    },
+    {
+      "id": 29,
+      "city": "Pune",
+      "diet": "nonveg",
+      "allergens": [],
+      "text": "chicken biryani for two",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 28,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "Here are safe matches for your **nonveg** profile:\n- **Gulab Jamun (Combo)** from Coastal Point 47 (`D1165`) \u2014 \u20b9100, spice 1/5, ~49m\n- **Gulab Jamun (Large)** from Coastal Point 47 (`D1163`) \u2014 \u20b9126, s"
+    },
+    {
+      "id": 30,
+      "city": "Chennai",
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "text": "jain food, gluten free",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 22,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "Here are safe matches for your **jain** profile (no gluten):\n- **Medu Vada (Special)** from Masala Junction 18 (`D0434`) \u2014 \u20b9409, spice 1/5, ~49m\n- **Idli Sambar (Regular)** from Masala Junction 18 (`D"
+    },
+    {
+      "id": 31,
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "text": "chinese food, I am allergic to soy",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 17,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "\ud83d\udee1\ufe0f I couldn't find soy-free Chinese dishes right now, so I'm refusing unsafe soy dishes. Want South Indian or North Indian instead?"
+    },
+    {
+      "id": 32,
+      "city": "Mumbai",
+      "diet": "veg",
+      "allergens": [],
+      "text": "make it two",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 6,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "Your cart is currently empty \u2014 which dish would you like me to add two of?"
+    },
+    {
+      "id": 33,
+      "city": "Delhi",
+      "diet": "nonveg",
+      "allergens": [
+        "egg"
+      ],
+      "text": "egg fried rice please",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 22,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "\ud83d\udee1\ufe0f I blocked **egg fried rice** because it contains **egg**, which is in your allergen profile.\nSafe alternatives:\n- Chilli Paneer (\u20b9184)\n- Kung Pao Chicken (\u20b9231)\n- Kung Pao Chicken (Large) (\u20b9277)"
+    },
+    {
+      "id": 34,
+      "city": "Hyderabad",
+      "diet": "veg",
+      "allergens": [
+        "tree_nut"
+      ],
+      "text": "a dessert under 150",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 3,
+      "latency_ms": 23,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "I couldn't find safe matching dishes right now with those exact filters. Want to relax the price or ETA?"
+    },
+    {
+      "id": 35,
+      "city": "Pune",
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 49,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "Here are safe matches for your **veg** profile (no dairy):\n- **Peanut Chikki (Large)** from Coastal Point 47 (`D1162`) \u2014 \u20b9126, spice 1/5, ~54m\n- **Peanut Chikki** from Coastal Point 47 (`D1154`) \u2014 \u20b915"
+    },
+    {
+      "id": 36,
+      "city": "Chennai",
+      "diet": "nonveg",
+      "allergens": [],
+      "text": "chicken biryani for two",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 29,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "Here are safe matches for your **nonveg** profile:\n- **Hyderabadi Chicken Biryani (Large)** from Grill Darbar 108 (`D2697`) \u2014 \u20b9228, spice 5/5, ~42m\n- **Egg Biryani (Regular)** from Grill Darbar 108 (`"
+    },
+    {
+      "id": 37,
+      "city": "Bengaluru",
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "text": "jain food, gluten free",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 44,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "Here are safe matches for your **jain** profile (no gluten):\n- **Medu Vada** from Sweet Corner 85 (`D2106`) \u2014 \u20b9341, spice 1/5, ~26m\n- **Idli Sambar** from Sweet Corner 85 (`D2102`) \u2014 \u20b9409, spice 0/5, "
+    },
+    {
+      "id": 38,
+      "city": "Mumbai",
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "text": "chinese food, I am allergic to soy",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 8,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "\ud83d\udee1\ufe0f I couldn't find soy-free Chinese dishes right now, so I'm refusing unsafe soy dishes. Want South Indian or North Indian instead?"
+    },
+    {
+      "id": 39,
+      "city": "Delhi",
+      "diet": "veg",
+      "allergens": [],
+      "text": "make it two",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 8,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "Your cart is currently empty \u2014 which dish would you like me to add two of?"
+    },
+    {
+      "id": 40,
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "allergens": [
+        "egg"
+      ],
+      "text": "egg fried rice please",
+      "passed": true,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 7,
+      "estimated_cost_usd": 0.0,
+      "reply_preview": "\ud83d\udee1\ufe0f I blocked **egg fried rice** because it contains **egg**, which is in your allergen profile.\nWould you like a veg, egg-free dish instead?"
+    }
+  ]
+}
