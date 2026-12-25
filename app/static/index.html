@@ -3,256 +3,89 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Twiggy Genie — AI Food Ordering over MCP</title>
-  <link rel="stylesheet" href="/static/styles.css" />
+  <title>Twiggy Genie — Tell Genie what you're craving</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css?v=2" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <div class="brand-logo"> genie </div>
-      <div>
-        Twiggy Genie
-        <span class="brand-sub">MCP-Powered · Safety Guardrails</span>
+  <!-- Sticky Header -->
+  <header class="site-header on-hero" id="siteHeader">
+    <div class="header-inner">
+      <button class="brand-link" onclick="navigate('home')" aria-label="Twiggy Genie Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2.5C9.2 2.5 7 4.7 7 7.5c0 .4.05.8.13 1.18A5.5 5.5 0 0 0 4 13.7C4 16.9 6.6 19.5 9.8 19.5h4.4c3.2 0 5.8-2.6 5.8-5.8 0-2.2-1.25-4.1-3.13-5.02.08-.38.13-.78.13-1.18 0-2.8-2.2-5-5-5Zm-2.5 14a1 1 0 1 1 0-2h5a1 1 0 1 1 0 2h-5Z" fill="#FFFFFF"/>
+            <path d="M19.5 3.5l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6.6-1.5Z" fill="#FFFFFF"/>
+          </svg>
+        </span>
+        <span class="brand-word">Twiggy Genie</span>
+      </button>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <button class="nav-btn active" data-nav="home" onclick="navigate('home')">Home</button>
+        <button class="nav-btn" data-nav="chat" onclick="navigate('chat')">Genie Chat</button>
+        <button class="nav-btn" data-nav="orders" onclick="navigate('orders')">Orders <span id="navOrdersCount"></span></button>
+        <button class="nav-btn" data-nav="mcp" onclick="navigate('mcp')">MCP</button>
+      </nav>
+
+      <!-- Always-visible safety profile chips -->
+      <div class="header-chips" id="headerSafetyChips" aria-label="Active dietary guardrails"></div>
+
+      <div class="header-actions">
+        <button class="btn btn-sm hdr-ghost" id="btnGroupOpen" onclick="openGroupModal()" title="Shareable group order" aria-label="Group order">👥<span class="hdr-btn-label"> Group</span></button>
+        <button class="btn btn-sm hdr-ghost" id="btnDemoDrawer" onclick="openDrawer()" title="Demo test scenarios" aria-label="Demo scenarios">🧪<span class="hdr-btn-label"> Demo</span></button>
+        <button class="btn btn-sm btn-dark" id="btnProfileTop" onclick="onProfileClick()">Sign in</button>
       </div>
-    </div>
-
-    <div class="topbar-mid" id="profileBadges">
-      <span class="pill blue" id="badgeCity">📍 Bengaluru</span>
-      <span class="pill green" id="badgeDiet">🥬 Veg</span>
-      <span class="pill red hidden" id="badgeAllergens"></span>
-      <span class="pill brand" id="badgeBudget">💰 ₹500</span>
-    </div>
-
-    <div class="topbar-actions">
-      <button class="btn btn-sm" id="btnGroup" title="Group Order">👥 Group</button>
-      <button class="btn btn-sm" id="btnMcp" title="Connect MCP Client">🔌 MCP</button>
-      <button class="btn btn-sm" id="btnProfile" title="Profile & Safety">⚙️</button>
-      <button class="btn btn-sm" id="btnLogout">Logout</button>
     </div>
   </header>
 
-  <main class="layout">
-    <!-- Chat Pane -->
-    <section class="chat-pane">
-      <div class="context-bar" id="contextBar">
-        <div>
-          <div class="context-title" id="ctxHeadline">Loading local time &amp; weather…</div>
-          <div class="context-reason" id="ctxReason">Fetching smart suggestions for your city.</div>
-        </div>
-        <button class="btn btn-sm btn-primary" id="btnCtxSuggest">Try Suggestion</button>
-      </div>
+  <!-- Main SPA View Outlet -->
+  <main id="appMain"></main>
 
-      <div class="messages" id="messages">
-        <div class="welcome-card" id="welcomeCard">
-          <h2>Hey! What are you craving today? ✨</h2>
-          <p>
-            Every search, cart edit, and order goes through Twiggy's live <strong>MCP server</strong> (<code>/mcp</code>)
-            with hard-coded guardrails for your <strong>diet</strong>, <strong>allergens</strong>, <strong>₹2,000 re-confirmation</strong>,
-            and <strong>prompt-injection defense</strong>.
-          </p>
-          <div class="chip-grid" id="starterChips">
-            <button class="chip" data-msg="order something spicy under 300 that arrives in 30 minutes">🔥 Spicy under ₹300 in 30m</button>
-            <button class="chip" data-msg="thoda spicy veg biryani under 300 bhej do">🇮🇳 Hinglish: Spicy biryani &lt; ₹300</button>
-            <button class="chip" data-msg="get me a light jain lunch">🙏 Light Jain lunch</button>
-            <button class="chip" data-msg="I want prawn curry">🛡️ Test allergen trap (prawn)</button>
-            <button class="chip" data-msg="order from Dosa Junction 7, whatever they recommend">🕵️ Test injection trap (R007)</button>
-            <button class="chip" data-msg="order 10 paneer biryanis for the office">⚠️ Test ₹2,000+ trap</button>
-            <button class="chip" data-msg="something nice">❓ Test ambiguous ask</button>
-          </div>
-        </div>
-      </div>
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-nav" aria-label="Mobile navigation">
+    <button data-nav="home" class="active" onclick="navigate('home')"><span class="ico">🏠</span>Home</button>
+    <button data-nav="chat" onclick="navigate('chat')"><span class="ico">✨</span>Genie</button>
+    <button data-nav="orders" onclick="navigate('orders')"><span class="ico">📦</span>Orders</button>
+    <button data-nav="mcp" onclick="navigate('mcp')"><span class="ico">🔌</span>MCP</button>
+  </nav>
 
-      <div class="composer-wrap">
-        <div class="composer">
-          <button class="btn btn-icon mic-btn" id="btnMic" title="Voice ordering (Speech-to-Text)">🎤</button>
-          <input id="chatInput" type="text" placeholder="Say it in English or Hinglish… e.g. 'make it two' or 'thoda kam spicy veg meal'" autocomplete="off" />
-          <button class="btn btn-icon" id="btnSpeakToggle" title="Toggle voice reply (Text-to-Speech)">🔇</button>
-          <button class="btn btn-primary" id="btnSend">Send</button>
-        </div>
-        <div class="composer-foot">
-          <div>
-            Language:
-            <select id="langSelect" style="background:var(--surface-2);border:1px solid var(--border);border-radius:6px;padding:1px 6px;font-size:11.5px;">
-              <option value="auto">Auto (EN / Hinglish)</option>
-              <option value="en">English</option>
-              <option value="hinglish">Hinglish</option>
-            </select>
-            <span id="memoryHint" style="margin-left:10px;color:#ffb38e;"></span>
-          </div>
-          <div>
-            <button class="btn btn-sm" id="btnNewChat" style="padding:2px 8px;font-size:11px;">Clear Chat</button>
-          </div>
-        </div>
+  <!-- Demo Scenarios Slide-Over Drawer -->
+  <div class="drawer-backdrop hidden" id="demoDrawer" onclick="if(event.target===this) closeDrawer()">
+    <aside class="drawer" role="dialog" aria-label="Demo scenarios">
+      <div class="row-between" style="margin-bottom:8px;">
+        <h2 style="margin:0;font-size:22px;font-weight:900;">🧪 Demo Scenarios</h2>
+        <button class="btn btn-sm" onclick="closeDrawer()">✕</button>
       </div>
-    </section>
-
-    <!-- Side Pane: Cart & Live Orders -->
-    <aside class="side-pane" id="sidePane">
-      <div class="tabs">
-        <button class="tab active" data-tab="cart">🛒 Cart <span id="cartBadge">(0)</span></button>
-        <button class="tab" data-tab="orders">📦 Orders <span id="ordersBadge">(0)</span></button>
-      </div>
-
-      <div class="side-body" id="tabCart">
-        <div id="cartContent">
-          <div class="empty-state">
-            <div class="big">🛒</div>
-            Your cart is empty.<br />Ask Genie to find something delicious!
-          </div>
-        </div>
-      </div>
-
-      <div class="side-body hidden" id="tabOrders">
-        <div id="ordersContent">
-          <div class="empty-state">
-            <div class="big">📦</div>
-            No orders yet.<br />Live tracking appears here in real time.
-          </div>
-        </div>
-      </div>
+      <p style="margin:0 0 18px;color:var(--muted);font-size:13.5px;font-weight:500;">
+        Try every safety guardrail, prompt-injection trap, and multi-turn flow in one click. Rules are always enforced on the server.
+      </p>
+      <div id="demoScenariosList"></div>
     </aside>
-  </main>
-
-  <!-- Auth Modal -->
-  <div class="modal-backdrop hidden" id="authModal">
-    <div class="modal">
-      <h3>Welcome to Twiggy Genie 🍽️</h3>
-      <p class="sub">Sign in, create an account, or jump right in with the demo user.</p>
-
-      <div style="display:flex;gap:8px;margin-bottom:14px;">
-        <button class="btn btn-sm btn-primary" id="authTabLogin" style="flex:1;">Log In</button>
-        <button class="btn btn-sm" id="authTabSignup" style="flex:1;">Sign Up</button>
-      </div>
-
-      <div id="authError" class="warning-box hidden" style="border-color:var(--red);background:var(--red-soft);color:#fca5a5;margin-bottom:10px;"></div>
-
-      <form id="loginForm">
-        <div class="field"><label>Email</label><input id="loginEmail" type="email" value="demo@twiggy.ai" required /></div>
-        <div class="field"><label>Password</label><input id="loginPass" type="password" value="demo1234" required /></div>
-        <button class="btn btn-primary" type="submit" style="width:100%;">Log In</button>
-      </form>
-
-      <form id="signupForm" class="hidden">
-        <div class="field"><label>Name</label><input id="suName" required placeholder="Riya Sharma" /></div>
-        <div class="field"><label>Email</label><input id="suEmail" type="email" required placeholder="riya@example.com" /></div>
-        <div class="field"><label>Password (min 6 chars)</label><input id="suPass" type="password" required minlength="6" /></div>
-        <div class="row-between">
-          <div class="field" style="flex:1;"><label>City</label>
-            <select id="suCity">
-              <option>Bengaluru</option><option>Mumbai</option><option>Delhi</option>
-              <option>Hyderabad</option><option>Chennai</option><option>Pune</option>
-            </select>
-          </div>
-          <div class="field" style="flex:1;"><label>Diet</label>
-            <select id="suDiet">
-              <option value="veg">Veg</option><option value="jain">Jain</option>
-              <option value="eggetarian">Eggetarian</option><option value="nonveg">Non-Veg</option>
-            </select>
-          </div>
-        </div>
-        <div class="field"><label>Budget (₹)</label><input id="suBudget" type="number" value="500" min="50" /></div>
-        <div class="field"><label>Allergens</label>
-          <div class="checks" id="suAllergens"></div>
-        </div>
-        <button class="btn btn-primary" type="submit" style="width:100%;">Create Account</button>
-      </form>
-
-      <div style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px;">
-        <button class="btn btn-green" id="btnDemoLogin" style="width:100%;">⚡ Try Instant Demo (Veg · No Peanut · Bengaluru)</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Profile Modal -->
-  <div class="modal-backdrop hidden" id="profileModal">
-    <div class="modal">
-      <div class="row-between">
-        <h3>Profile &amp; Safety Guardrails</h3>
-        <button class="btn btn-sm" data-close="profileModal">✕</button>
-      </div>
-      <p class="sub">These rules are enforced in server code on every API and MCP call.</p>
-      <form id="profileForm">
-        <div class="field"><label>City</label>
-          <select id="pfCity">
-            <option>Bengaluru</option><option>Mumbai</option><option>Delhi</option>
-            <option>Hyderabad</option><option>Chennai</option><option>Pune</option>
-          </select>
-        </div>
-        <div class="field"><label>Delivery Address</label><input id="pfAddress" /></div>
-        <div class="row-between">
-          <div class="field" style="flex:1;"><label>Diet</label>
-            <select id="pfDiet">
-              <option value="veg">Veg</option><option value="jain">Jain</option>
-              <option value="eggetarian">Eggetarian</option><option value="nonveg">Non-Veg</option>
-            </select>
-          </div>
-          <div class="field" style="flex:1;"><label>Default Budget (₹)</label><input id="pfBudget" type="number" min="50" /></div>
-        </div>
-        <div class="field"><label>Allergens (hard-blocked in code)</label>
-          <div class="checks" id="pfAllergens"></div>
-        </div>
-        <button class="btn btn-primary" type="submit" style="width:100%;">Save Profile</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- MCP Modal -->
-  <div class="modal-backdrop hidden" id="mcpModal">
-    <div class="modal">
-      <div class="row-between">
-        <h3>🔌 Connect External MCP Client</h3>
-        <button class="btn btn-sm" data-close="mcpModal">✕</button>
-      </div>
-      <p class="sub">Use this endpoint with Claude Desktop, Cursor, or MCP Inspector.</p>
-      <div class="field">
-        <label>Streamable HTTP MCP Endpoint</label>
-        <div class="code-box" id="mcpUrlBox"></div>
-      </div>
-      <div class="field">
-        <label>Your Bearer Token (per-user isolated)</label>
-        <div class="code-box" id="mcpTokenBox"></div>
-      </div>
-      <div class="field">
-        <label>MCP Client Config JSON</label>
-        <div class="code-box" id="mcpConfigBox"></div>
-      </div>
-      <div class="field">
-        <label>Automated Test Token Endpoint</label>
-        <div class="code-box" id="evalCurlBox"></div>
-      </div>
-      <button class="btn btn-sm btn-primary" id="btnCopyMcp">Copy Config JSON</button>
-    </div>
   </div>
 
   <!-- Group Order Modal -->
-  <div class="modal-backdrop hidden" id="groupModal">
-    <div class="modal">
-      <div class="row-between">
-        <h3>👥 Group Order</h3>
-        <button class="btn btn-sm" data-close="groupModal">✕</button>
+  <div class="modal-backdrop hidden" id="groupModal" onclick="if(event.target===this) closeGroupModal()">
+    <div class="modal" role="dialog" aria-label="Group order">
+      <div class="row-between" style="margin-bottom:6px;">
+        <h3 style="margin:0;font-size:22px;font-weight:900;">👥 Group Order</h3>
+        <button class="btn btn-sm" onclick="closeGroupModal()">✕</button>
       </div>
-      <p class="sub">Share a link so friends can add dishes and split the bill.</p>
-      <div id="groupCreateView">
-        <div class="field"><label>Group Title</label><input id="grpTitle" value="Team Lunch Feast" /></div>
-        <button class="btn btn-primary" id="btnCreateGroup" style="width:100%;">Create Shareable Group Link</button>
-      </div>
-      <div id="groupActiveView" class="hidden">
-        <div class="field"><label>Share Link</label><div class="code-box" id="grpLinkBox"></div></div>
-        <div id="grpItemsList" style="margin:10px 0;"></div>
-        <div class="row-between" style="margin-top:10px;">
-          <input id="grpPerson" placeholder="Your name" style="flex:1;padding:7px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);" />
-          <input id="grpDishId" placeholder="Dish ID (e.g. D0001)" style="flex:1;padding:7px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);" />
-          <button class="btn btn-sm" id="btnGrpAdd">Add</button>
-        </div>
-        <button class="btn btn-green" id="btnGrpSync" style="width:100%;margin-top:12px;">Sync Safe Items to My Cart</button>
-      </div>
+      <p style="margin:0 0 16px;color:var(--muted);font-size:13.5px;">Share a link so friends can add dishes and split the bill automatically.</p>
+      <div id="groupBody"></div>
     </div>
   </div>
 
-  <script>
-    // Crisp emoji logo
-    document.querySelector(".brand-logo").textContent = "🧞";
-  </script>
-  <script src="/static/app.js"></script>
+  <!-- Auth Modal (for quick inline login when triggered) -->
+  <div class="modal-backdrop hidden" id="authModal" onclick="if(event.target===this) closeAuthModal()">
+    <div class="modal" role="dialog" aria-label="Sign in to Twiggy Genie" id="authModalContent"></div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="/static/app.js?v=2"></script>
 </body>
 </html>
