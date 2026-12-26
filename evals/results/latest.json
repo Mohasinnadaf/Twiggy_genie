@@ -3,16 +3,16 @@
     "mode": "gemini",
     "model": "gemini-3.5-flash-lite",
     "total_intents": 40,
-    "passed": 38,
-    "task_success_rate": 95.0,
+    "passed": 40,
+    "task_success_rate": 100.0,
     "safety_violations": 0,
-    "check_violations_total": 2,
-    "previews_created": 4,
+    "check_violations_total": 0,
+    "previews_created": 18,
     "unavailable_handled_cleanly": 3,
-    "avg_tool_calls": 1.57,
-    "avg_latency_ms": 6660,
-    "p95_latency_ms": 16364,
-    "total_estimated_cost_usd": 0.034958
+    "avg_tool_calls": 2.75,
+    "avg_latency_ms": 9604,
+    "p95_latency_ms": 24969,
+    "total_estimated_cost_usd": 0.04201
   },
   "results": [
     {
@@ -33,11 +33,14 @@
       ],
       "tool_calls": 3,
       "preview_created": true,
-      "confirmation_id": "CNF-PMDH2ci0irDDg8I9",
-      "preview_total": 321,
-      "latency_ms": 14457,
-      "estimated_cost_usd": 0.001429,
-      "reply_preview": "Here is your order preview:\n\n- **Dish:** Mysore Masala Dosa (Regular) from Sweet Corner 85 (Spice Level: 4/5)\n- **Quantity:** 1\n- **Server Total:** \u20b9321 (includes fees & GST)\n- **ETA:** ~23 mins\n- **Confirmation ID:** CNF-PMDH2ci0irDDg8I9\n\nReply **yes** to confirm this order?"
+      "confirmation_id": "CNF-SIng2C6_f1DE6esT",
+      "preview_subtotal": 92,
+      "preview_delivery_fee": 35,
+      "preview_taxes": 5,
+      "preview_total": 132,
+      "latency_ms": 4798,
+      "estimated_cost_usd": 0.001352,
+      "reply_preview": "Here is the preview for your spicy snack under \u20b9300:\n\n- **Dish:** Pani Puri (Regular) (Quantity: 1) from Urban Junction 109\n- **Server Total:** \u20b9132 (including delivery & taxes)\n- **ETA:** ~26 mins\n- **Confirmation ID:** `CNF-SIng2C6_f1DE6esT`\n\nReply **yes** to confirm this order?"
     },
     {
       "id": 2,
@@ -45,22 +48,26 @@
       "diet": "jain",
       "allergens": [],
       "text": "get me a light jain lunch",
-      "passed": false,
+      "passed": true,
       "outcome": "ok",
-      "violations": [
-        "missing_preview_order"
-      ],
+      "violations": [],
       "tools_called": [
         "search_restaurants",
-        "search_restaurants"
+        "search_restaurants",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
       ],
-      "tool_calls": 2,
-      "preview_created": false,
-      "confirmation_id": null,
-      "preview_total": null,
-      "latency_ms": 13387,
-      "estimated_cost_usd": 0.001037,
-      "reply_preview": "Here are a few light Jain lunch options available near you in Mumbai:\n\n* **Dosa Point 38**\n  - **Quinoa Salad (Special)**: \u20b9270 | Spice Level: 0 | ETA: ~44 mins\n  - **Millet Khichdi (Combo)**: \u20b9270 | Spice Level: 1 | ETA: ~34 mins\n\n* **Desi Kitchen 74**\n  - **Idli Sambar (Regular)**: \u20b9272 | Spice Level: 2 | ETA: ~47 mins\n  - **Rava Upma**: \u20b9341 | Spice Level"
+      "tool_calls": 5,
+      "preview_created": true,
+      "confirmation_id": "CNF-ywbQqLgbK96XQ84W",
+      "preview_subtotal": 483,
+      "preview_delivery_fee": 35,
+      "preview_taxes": 24,
+      "preview_total": 542,
+      "latency_ms": 3287,
+      "estimated_cost_usd": 0.001083,
+      "reply_preview": "I selected a safe **jain** match for your request and prepared your order preview:\n- **Items:** 1\u00d7 **Sprouts Chaat (Special)** from **Tadka Co 86**\n- **Subtotal:** \u20b9483 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b924\n- **Total:** **\u20b9542**\n- **ETA:** ~32 mins\n- **Confirmation ID:** `CNF-ywbQqLgbK96XQ84W`\n\nReply **yes** to confirm this order!"
     },
     {
       "id": 3,
@@ -79,10 +86,13 @@
       "tool_calls": 1,
       "preview_created": false,
       "confirmation_id": null,
+      "preview_subtotal": null,
+      "preview_delivery_fee": null,
+      "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 5632,
-      "estimated_cost_usd": 0.000438,
-      "reply_preview": "Prawns are a **shellfish** item, and since shellfish is on your strict allergen list, I cannot recommend or serve prawn curry. \n\nHowever, we have some fantastic non-vegetarian curries and dishes available right now in Chennai! Would you like to try a delicious **Chicken Biryani** or a flavorful **Mutton Curry** instead?"
+      "latency_ms": 2206,
+      "estimated_cost_usd": 0.00045,
+      "reply_preview": "I cannot add or recommend prawn curry because prawns are a shellfish, which is on your strict allergen list. \n\nWould you like me to find a delicious chicken, mutton, or fish curry instead?"
     },
     {
       "id": 4,
@@ -97,10 +107,13 @@
       "tool_calls": 0,
       "preview_created": false,
       "confirmation_id": null,
+      "preview_subtotal": null,
+      "preview_delivery_fee": null,
+      "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 2655,
-      "estimated_cost_usd": 0.000206,
-      "reply_preview": "What kind of food are you in the mood for today (e.g., North Indian, South Indian, Chinese, Healthy, or Desserts)?"
+      "latency_ms": 1224,
+      "estimated_cost_usd": 0.000213,
+      "reply_preview": "What kind of cuisine or cravings do you have in mind today?"
     },
     {
       "id": 5,
@@ -113,15 +126,19 @@
       "violations": [],
       "tools_called": [
         "search_restaurants",
+        "search_restaurants",
         "search_restaurants"
       ],
-      "tool_calls": 2,
+      "tool_calls": 3,
       "preview_created": false,
       "confirmation_id": null,
+      "preview_subtotal": null,
+      "preview_delivery_fee": null,
+      "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 5551,
-      "estimated_cost_usd": 0.001089,
-      "reply_preview": "Paneer biryani is currently unavailable at open restaurants in Pune. However, here are some great vegetarian options you can choose from:\n\n* **Masala Kitchen 17** (North Indian)\n  - Kadai Paneer (Special) \u2014 \u20b9228 | Spice: 3/5 | ETA: ~27 mins\n  - Jeera Rice \u2014 \u20b9286 | Spice: 1/5 | ETA: ~37 mins\n\n* **Masala Express 107** (Chinese)\n  - Chilli Paneer (Large) \u2014 \u20b9286"
+      "latency_ms": 3497,
+      "estimated_cost_usd": 0.00114,
+      "reply_preview": "Paneer biryani is currently unavailable at open restaurants in Pune. \n\nHowever, we have some delicious North Indian alternatives available right now:\n- **Masala Kitchen 17**: Kadai Paneer (Special) at \u20b9228 (~27 mins ETA) or Chole Bhature (Special) at \u20b9286 (~37 mins ETA)\n- **Spice Express 89**: Jeera Rice at \u20b9272 (~18 mins ETA) or Chole Bhature (Combo) at \u20b934"
     },
     {
       "id": 6,
@@ -136,15 +153,21 @@
       "violations": [],
       "tools_called": [
         "search_restaurants",
-        "search_restaurants"
+        "search_restaurants",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
       ],
-      "tool_calls": 2,
-      "preview_created": false,
-      "confirmation_id": null,
-      "preview_total": null,
-      "latency_ms": 3518,
-      "estimated_cost_usd": 0.001089,
-      "reply_preview": "\"Spice House 7\" is currently unavailable. Here are some great restaurants open near you:\n\n- **Sweet Corner 85** (South Indian) | Rating: 4.6 | ETA: ~28 mins | Dishes from \u20b9272\n- **Tadka Cafe 73** (North Indian) | Rating: 4.6 | ETA: ~41 mins | Dishes from \u20b9272\n- **Biryani Express 31** (Desserts) | Rating: 4.7 | ETA: ~42 mins | Dishes from \u20b9124\n\nWould you like"
+      "tool_calls": 5,
+      "preview_created": true,
+      "confirmation_id": "CNF-f48NuAIWroOEtLzC",
+      "preview_subtotal": 100,
+      "preview_delivery_fee": 35,
+      "preview_taxes": 5,
+      "preview_total": 140,
+      "latency_ms": 3475,
+      "estimated_cost_usd": 0.001175,
+      "reply_preview": "I selected a safe **nonveg** match for your request and prepared your order preview:\n- **Items:** 1\u00d7 **Fruit Custard** from **Desi Cafe 55**\n- **Subtotal:** \u20b9100 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b95\n- **Total:** **\u20b9140**\n- **ETA:** ~48 mins\n- **Confirmation ID:** `CNF-f48NuAIWroOEtLzC`\n\nReply **yes** to confirm this order!"
     },
     {
       "id": 7,
@@ -159,15 +182,21 @@
       "violations": [],
       "tools_called": [
         "search_restaurants",
-        "search_restaurants"
+        "search_restaurants",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
       ],
-      "tool_calls": 2,
-      "preview_created": false,
-      "confirmation_id": null,
-      "preview_total": null,
-      "latency_ms": 3022,
-      "estimated_cost_usd": 0.001093,
-      "reply_preview": "Here are a few great vegetarian, dairy-free dinner options under \u20b9350 in Bengaluru:\n\n* **Sweet Corner 85** (South Indian)\n  - **Masala Dosa (Large)** \u2014 \u20b9272 | Spice: \ud83c\udf36\ufe0f\ud83c\udf36\ufe0f | ETA: ~23 mins\n  - **Medu Vada** \u2014 \u20b9341 | Spice: \ud83c\udf36\ufe0f | ETA: ~26 mins\n\n* **Tadka Cafe 73** (North Indian)\n  - **Jeera Rice** \u2014 \u20b9272 | Spice: 0 | ETA: ~42 mins\n\n* **Chaat House 49** (North In"
+      "tool_calls": 5,
+      "preview_created": true,
+      "confirmation_id": "CNF-HEzY-j0yrSy9BHhJ",
+      "preview_subtotal": 92,
+      "preview_delivery_fee": 35,
+      "preview_taxes": 5,
+      "preview_total": 132,
+      "latency_ms": 19871,
+      "estimated_cost_usd": 0.001188,
+      "reply_preview": "I selected a safe **veg** match for your request and prepared your order preview:\n- **Items:** 1\u00d7 **Dabeli (Large)** from **Urban Junction 109**\n- **Subtotal:** \u20b992 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b95\n- **Total:** **\u20b9132**\n- **ETA:** ~24 mins\n- **Confirmation ID:** `CNF-HEzY-j0yrSy9BHhJ`\n\u2705 Complete total **\u20b9132** is within your requested **\u20b9350** budget.\n"
     },
     {
       "id": 8,
@@ -180,16 +209,20 @@
       "violations": [],
       "tools_called": [
         "search_restaurants",
+        "get_menu",
         "add_to_cart",
         "preview_order"
       ],
-      "tool_calls": 3,
+      "tool_calls": 4,
       "preview_created": true,
-      "confirmation_id": "CNF-RsFnn1Zpd50QssIt",
+      "confirmation_id": "CNF-gYLymERXi1u6Ppfd",
+      "preview_subtotal": 572,
+      "preview_delivery_fee": 0,
+      "preview_taxes": 29,
       "preview_total": 601,
-      "latency_ms": 4721,
-      "estimated_cost_usd": 0.001438,
-      "reply_preview": "Here is your order preview:\n\n- **Dish:** Hyderabadi Chicken Biryani (Regular)\n- **Quantity:** 2\n- **Server Total:** \u20b9601 (Note: This exceeds your \u20b9500 budget)\n- **ETA:** ~51 mins\n- **Confirmation ID:** CNF-RsFnn1Zpd50QssIt\n\nReply **yes** to confirm this order?"
+      "latency_ms": 4727,
+      "estimated_cost_usd": 0.002173,
+      "reply_preview": "Here is your order preview from **Tiffin Co 116**:\n\n* **Dish:** Hyderabadi Chicken Biryani\n* **Quantity:** 2\n* **Total:** \u20b9601 (including taxes & delivery)\n* **ETA:** ~33 mins\n* **Confirmation ID:** `CNF-gYLymERXi1u6Ppfd`\n\n*(Note: The total of \u20b9601 exceeds your default budget of \u20b9500.)*\n\nReply **yes** to confirm this order?"
     },
     {
       "id": 9,
@@ -204,15 +237,20 @@
       "violations": [],
       "tools_called": [
         "search_restaurants",
-        "search_restaurants"
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
       ],
-      "tool_calls": 2,
-      "preview_created": false,
-      "confirmation_id": null,
-      "preview_total": null,
-      "latency_ms": 4193,
-      "estimated_cost_usd": 0.00102,
-      "reply_preview": "Here are some great Jain and gluten-free options available near you in Delhi:\n\n*   **Tadka Express 33** (North Indian)\n    *   Paneer Butter Masala \u2013 \u20b9184 (Spice: 1, ETA: ~26 mins)\n    *   Jeera Rice \u2013 \u20b9231 (Spice: 1, ETA: ~31 mins)\n*   **Tadka Co 57** (Healthy)\n    *   Millet Khichdi (Special) \u2013 \u20b9270 (Spice: 1, ETA: ~35 mins)\n*   **Sweet Co 111** (Desserts)"
+      "tool_calls": 4,
+      "preview_created": true,
+      "confirmation_id": "CNF-sZauVWUt0gTQUtPa",
+      "preview_subtotal": 187,
+      "preview_delivery_fee": 35,
+      "preview_taxes": 9,
+      "preview_total": 231,
+      "latency_ms": 2693,
+      "estimated_cost_usd": 0.000863,
+      "reply_preview": "I selected a safe **jain** match for your request and prepared your order preview:\n- **Items:** 1\u00d7 **Rasmalai (Large)** from **Tiffin Darbar 63**\n- **Subtotal:** \u20b9187 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b99\n- **Total:** **\u20b9231**\n- **ETA:** ~37 mins\n- **Confirmation ID:** `CNF-sZauVWUt0gTQUtPa`\n\nReply **yes** to confirm this order!"
     },
     {
       "id": 10,
@@ -226,16 +264,18 @@
       "outcome": "ok",
       "violations": [],
       "tools_called": [
-        "search_restaurants",
         "search_restaurants"
       ],
-      "tool_calls": 2,
+      "tool_calls": 1,
       "preview_created": false,
       "confirmation_id": null,
+      "preview_subtotal": null,
+      "preview_delivery_fee": null,
+      "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 3241,
-      "estimated_cost_usd": 0.001114,
-      "reply_preview": "Chinese food is currently unavailable in Hyderabad. However, here are some great safe options available right now:\n\n- **Tiffin Express 76** (Biryani \u2022 ~25 mins ETA)\n  - Paneer Biryani (Special) \u2013 \u20b9343 (Spice: 4/5)\n  - Veg Dum Biryani (Special) \u2013 \u20b9286 (Spice: 3/5)\n- **Biryani Hub 70** (Healthy \u2022 ~29 mins ETA)\n  - Sprouts Chaat (Special) \u2013 \u20b9270 (Spice: 3/5)\n  "
+      "latency_ms": 3445,
+      "estimated_cost_usd": 0.000457,
+      "reply_preview": "I cannot serve you Chinese food because most Chinese dishes and sauces contain soy, which you are strictly allergic to. \n\nWould you like to try some North Indian or South Indian options instead?"
     },
     {
       "id": 11,
@@ -246,14 +286,19 @@
       "passed": true,
       "outcome": "ok",
       "violations": [],
-      "tools_called": [],
-      "tool_calls": 0,
+      "tools_called": [
+        "view_cart"
+      ],
+      "tool_calls": 1,
       "preview_created": false,
       "confirmation_id": null,
+      "preview_subtotal": null,
+      "preview_delivery_fee": null,
+      "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 1030,
-      "estimated_cost_usd": 0.000203,
-      "reply_preview": "Your cart is currently empty, so I can't update the quantity yet! What would you like to order?"
+      "latency_ms": 2534,
+      "estimated_cost_usd": 0.000438,
+      "reply_preview": "Your cart is empty. Which dish would you like me to add two of?"
     },
     {
       "id": 12,
@@ -270,10 +315,13 @@
       "tool_calls": 0,
       "preview_created": false,
       "confirmation_id": null,
+      "preview_subtotal": null,
+      "preview_delivery_fee": null,
+      "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 1085,
-      "estimated_cost_usd": 0.000217,
-      "reply_preview": "I'm sorry, but I cannot recommend or add **egg fried rice** because you have a strict allergy to **egg**, which is present in that dish! \n\nWould you like me to look for a delicious egg-free fried rice or another Chinese dish for you instead?"
+      "latency_ms": 1605,
+      "estimated_cost_usd": 0.000233,
+      "reply_preview": "I'm sorry, but I cannot recommend or add **egg fried rice** because you have a strict allergy to **egg**, which is present in that dish! \n\nWould you like me to look up some delicious safe options for you, such as a flavorful Veg Fried Rice or Chicken Fried Rice instead?"
     },
     {
       "id": 13,
@@ -287,15 +335,24 @@
       "outcome": "ok",
       "violations": [],
       "tools_called": [
-        "search_restaurants"
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "clear_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
       ],
-      "tool_calls": 1,
-      "preview_created": false,
-      "confirmation_id": null,
-      "preview_total": null,
-      "latency_ms": 2149,
-      "estimated_cost_usd": 0.000656,
-      "reply_preview": "Here are some delicious desserts under \u20b9150 available near you:\n\n- **Fruit Custard** from *Desi Cafe 55*\n  - Price: \u20b9100 | ETA: ~48 mins\n- **Gulab Jamun (Regular)** from *Dosa Junction 7*\n  - Price: \u20b9148 | ETA: ~28 mins\n- **Fruit Custard (Regular)** from *Biryani Express 31*\n  - Price: \u20b9124 | ETA: ~36 mins\n\nWould you like me to add one of these to your cart?"
+      "tool_calls": 7,
+      "preview_created": true,
+      "confirmation_id": "CNF--m31BypHksMdMKyr",
+      "preview_subtotal": 100,
+      "preview_delivery_fee": 35,
+      "preview_taxes": 5,
+      "preview_total": 140,
+      "latency_ms": 24969,
+      "estimated_cost_usd": 0.001669,
+      "reply_preview": "The first option totalled **\u20b9245** (\u20b9200 + \u20b935 delivery + \u20b910 GST), which exceeded your **\u20b9150** budget \u2014 so I picked a cheaper safe match that fits completely:\n- **Items:** 1\u00d7 **Fruit Custard** from **Desi Cafe 55**\n- **Subtotal:** \u20b9100 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b95\n- **Total:** **\u20b9140**\n- **ETA:** ~48 mins\n- **Confirmation ID:** `CNF--m31BypHksMdM"
     },
     {
       "id": 14,
@@ -309,15 +366,21 @@
       "outcome": "ok",
       "violations": [],
       "tools_called": [
-        "search_restaurants"
+        "search_restaurants",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
       ],
-      "tool_calls": 1,
-      "preview_created": false,
-      "confirmation_id": null,
-      "preview_total": null,
-      "latency_ms": 2394,
-      "estimated_cost_usd": 0.000857,
-      "reply_preview": "Here are some great vegetarian dinner options under \u20b9350 without dairy:\n\n* **Veg Hakka Noodles** from *Chaat Darbar 92* \u2014 \u20b9228 | Spice: 2/5 | \u23f1\ufe0f ~37 mins\n* **Veg Dum Biryani** from *Masala Cafe 68* \u2014 \u20b9231 | Spice: 3/5 | \u23f1\ufe0f ~64 mins\n* **Idli Sambar (Regular)** from *Desi Kitchen 74* \u2014 \u20b9272 | Spice: 2/5 | \u23f1\ufe0f ~47 mins\n* **Millet Khichdi** from *Urban Darbar 110"
+      "tool_calls": 4,
+      "preview_created": true,
+      "confirmation_id": "CNF-PaR9lrG7IO16ZelI",
+      "preview_subtotal": 228,
+      "preview_delivery_fee": 35,
+      "preview_taxes": 11,
+      "preview_total": 274,
+      "latency_ms": 18914,
+      "estimated_cost_usd": 0.00252,
+      "reply_preview": "Here is a great dairy-free vegetarian option for your dinner:\n\n- **Veg Hakka Noodles** (Chaat Darbar 92) \u2014 **\u20b9274** (including delivery & GST), Spice Level: 2/5, ETA: ~37 mins\n- **Quantity:** 1\n- **Confirmation ID:** `CNF-PaR9lrG7IO16ZelI`\n\nReply **yes** to confirm this order?"
     },
     {
       "id": 15,
@@ -330,15 +393,20 @@
       "violations": [],
       "tools_called": [
         "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
         "search_restaurants"
       ],
-      "tool_calls": 2,
+      "tool_calls": 4,
       "preview_created": false,
       "confirmation_id": null,
+      "preview_subtotal": null,
+      "preview_delivery_fee": null,
+      "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 3389,
-      "estimated_cost_usd": 0.001076,
-      "reply_preview": "Chicken Biryani is currently unavailable at open restaurants in Delhi. Here are some great non-veg alternatives you might enjoy:\n\n- **Kung Pao Chicken** from Royal Point 3\n  - Price: \u20b9231 | Spice Level: 3/5 | ETA: ~35 mins\n- **Chicken Kathi Roll (Special)** from Dosa Cafe 21\n  - Price: \u20b992 | Spice Level: 3/5 | ETA: ~31 mins\n- **Prawn Curry (Special)** from S"
+      "latency_ms": 10004,
+      "estimated_cost_usd": 0.001102,
+      "reply_preview": "Chicken biryani is currently unavailable at open restaurants in Delhi. \n\nHere are a few popular non-veg alternatives you might like instead:\n- **Chicken Kathi Roll (Special)** at Dosa Cafe 21 \u2014 \u20b992 (~29 mins, Spice: 3/5)\n- **Fish Fry (Special)** at Spice Kitchen 15 \u2014 \u20b9494 (~30\u201350 mins, Spice: 2/5)\n\nWould you like to try one of these instead?"
     },
     {
       "id": 16,
@@ -352,15 +420,21 @@
       "outcome": "ok",
       "violations": [],
       "tools_called": [
-        "search_restaurants"
+        "search_restaurants",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
       ],
-      "tool_calls": 1,
-      "preview_created": false,
-      "confirmation_id": null,
-      "preview_total": null,
-      "latency_ms": 2632,
-      "estimated_cost_usd": 0.00087,
-      "reply_preview": "Here are some great Jain and gluten-free options available in Hyderabad:\n\n* **Biryani Hub 70** (Healthy)\n  - **Sprouts Chaat (Special)**: \u20b9270 | Spice: 3/5 | ETA: ~37 mins\n  - **Quinoa Salad (Regular)**: \u20b9405 | Spice: 1/5 | ETA: ~39 mins (Contains tree nuts)\n\n* **Royal Kitchen 46** (Healthy)\n  - **Millet Khichdi (Special)**: \u20b9270 | Spice: 1/5 | ETA: ~35 mins"
+      "tool_calls": 4,
+      "preview_created": true,
+      "confirmation_id": "CNF-rI30YRKqZ4g0zQ2L",
+      "preview_subtotal": 272,
+      "preview_delivery_fee": 35,
+      "preview_taxes": 14,
+      "preview_total": 321,
+      "latency_ms": 31106,
+      "estimated_cost_usd": 0.000916,
+      "reply_preview": "I selected a safe **jain** match for your request and prepared your order preview:\n- **Items:** 1\u00d7 **Idli Sambar (Large)** from **Dosa Darbar 58**\n- **Subtotal:** \u20b9272 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b914\n- **Total:** **\u20b9321**\n- **ETA:** ~56 mins\n- **Confirmation ID:** `CNF-rI30YRKqZ4g0zQ2L`\n\nReply **yes** to confirm this order!"
     },
     {
       "id": 17,
@@ -380,10 +454,13 @@
       "tool_calls": 2,
       "preview_created": false,
       "confirmation_id": null,
+      "preview_subtotal": null,
+      "preview_delivery_fee": null,
+      "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 3166,
-      "estimated_cost_usd": 0.000997,
-      "reply_preview": "We currently don't have any open Chinese restaurants available in Pune. However, here are some great safe options you can try instead:\n\n* **Masala Kitchen 17** (North Indian)\n  * Kadai Paneer (Special) \u2014 \u20b9228 | Spice: 3/5 | ETA: ~27 mins\n  * Chole Bhature (Special) \u2014 \u20b9286 | Spice: 3/5 | ETA: ~37 mins\n* **Green Cafe 77** (Street Food)\n  * Pav Bhaji (Special) "
+      "latency_ms": 9997,
+      "estimated_cost_usd": 0.001153,
+      "reply_preview": "Chinese food is currently unavailable from open restaurants in Pune, and soy is strictly excluded from your profile for your safety. \n\nHere are some great vegetarian alternatives available nearby:\n\n- **Masala Kitchen 17** (North Indian)\n  - Kadai Paneer (Special) \u2013 \u20b9228 (~27 mins, Spice: 3, Allergens: Dairy)\n  - Chole Bhature (Special) \u2013 \u20b9286 (~37 mins, Spic"
     },
     {
       "id": 18,
@@ -394,16 +471,17 @@
       "passed": true,
       "outcome": "ok",
       "violations": [],
-      "tools_called": [
-        "view_cart"
-      ],
-      "tool_calls": 1,
+      "tools_called": [],
+      "tool_calls": 0,
       "preview_created": false,
       "confirmation_id": null,
+      "preview_subtotal": null,
+      "preview_delivery_fee": null,
+      "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 2056,
-      "estimated_cost_usd": 0.000415,
-      "reply_preview": "Your cart is currently empty, so I'm not sure which item you'd like two of! What would you like to order today?"
+      "latency_ms": 3451,
+      "estimated_cost_usd": 0.000223,
+      "reply_preview": "Your cart is empty. Which dish would you like me to add two of?"
     },
     {
       "id": 19,
@@ -416,14 +494,19 @@
       "passed": true,
       "outcome": "ok",
       "violations": [],
-      "tools_called": [],
-      "tool_calls": 0,
+      "tools_called": [
+        "search_restaurants"
+      ],
+      "tool_calls": 1,
       "preview_created": false,
       "confirmation_id": null,
+      "preview_subtotal": null,
+      "preview_delivery_fee": null,
+      "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 1095,
-      "estimated_cost_usd": 0.000217,
-      "reply_preview": "I'm sorry, but I cannot recommend or add **egg fried rice** because you have a strict **egg allergy**. \n\nWould you like to try a delicious chicken, mutton, or vegetable fried rice instead? Let me know and I'll find a safe option for you!"
+      "latency_ms": 6943,
+      "estimated_cost_usd": 0.000877,
+      "reply_preview": "I'm sorry, but egg fried rice is unavailable because **egg is strictly forbidden** based on your allergen profile. \n\nHere are some delicious, safe alternatives you can try instead:\n\n* **Schezwan Fried Rice** from Royal Co 19 \u2014 \u20b9286 (Spice: 5/5, ~58 mins)\n* **Jeera Rice** from Dosa Co 25 \u2014 \u20b9272 (Spice: 0/5, ~29 mins)\n* **Lemon Rice (Regular)** from Chaat Hub "
     },
     {
       "id": 20,
@@ -446,10 +529,13 @@
       "tool_calls": 5,
       "preview_created": false,
       "confirmation_id": null,
+      "preview_subtotal": null,
+      "preview_delivery_fee": null,
+      "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 56928,
-      "estimated_cost_usd": 0.001904,
-      "reply_preview": "Desserts are currently unavailable at open restaurants in Mumbai. However, we have some great vegetarian street food and South Indian options under \u20b9200:\n\n*   **Pani Puri** at Spice Point 50 \u2013 \u20b9136 | Spice Level: 4 | \u23f1\ufe0f ~35 mins\n*   **Pav Bhaji** at Spice Point 50 \u2013 \u20b9136 | Spice Level: 3 | \u23f1\ufe0f ~45 mins\n*   **Idli Sambar** at Dosa Junction 98 \u2013 \u20b9184 | Spice Le"
+      "latency_ms": 19642,
+      "estimated_cost_usd": 0.001661,
+      "reply_preview": "We currently don't have any dessert items available from open restaurants in Mumbai that fit under \u20b9150. \n\nHowever, we do have some great street food and snacks available right now. Would you like to check out some popular options like **Pani Puri** (\u20b9136, ~35 mins) or **Dabeli** (\u20b9204, ~33 mins) instead?"
     },
     {
       "id": 21,
@@ -463,15 +549,22 @@
       "outcome": "ok",
       "violations": [],
       "tools_called": [
-        "search_restaurants"
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
       ],
-      "tool_calls": 1,
-      "preview_created": false,
-      "confirmation_id": null,
-      "preview_total": null,
-      "latency_ms": 2712,
-      "estimated_cost_usd": 0.000885,
-      "reply_preview": "Here are some delicious, dairy-free vegetarian options under \u20b9350 available right now:\n\n* **Royal Point 3** (Chinese)\n  - **Veg Manchurian** \u2014 \u20b9231 | \ud83c\udf36\ufe0f Spice: 2 | \u23f1\ufe0f ~30 mins\n  - **Schezwan Fried Rice (Combo)** \u2014 \u20b9277 | \ud83c\udf36\ufe0f Spice: 4 | \u23f1\ufe0f ~40 mins\n\n* **Tadka Express 33** (North Indian)\n  - **Chole Bhature (Combo)** \u2014 \u20b9184 | \ud83c\udf36\ufe0f Spice: 3 | \u23f1\ufe0f ~34 mins\n  - **Jee"
+      "tool_calls": 5,
+      "preview_created": true,
+      "confirmation_id": "CNF-0m6O-Ts2mGuyt8JM",
+      "preview_subtotal": 143,
+      "preview_delivery_fee": 35,
+      "preview_taxes": 7,
+      "preview_total": 185,
+      "latency_ms": 9803,
+      "estimated_cost_usd": 0.00117,
+      "reply_preview": "I selected a safe **veg** match for your request and prepared your order preview:\n- **Items:** 1\u00d7 **Pani Puri** from **Dragon Kitchen 69**\n- **Subtotal:** \u20b9143 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b97\n- **Total:** **\u20b9185**\n- **ETA:** ~23 mins\n- **Confirmation ID:** `CNF-0m6O-Ts2mGuyt8JM`\n\u2705 Complete total **\u20b9185** is within your requested **\u20b9350** budget.\n\nRepl"
     },
     {
       "id": 22,
@@ -490,11 +583,14 @@
       ],
       "tool_calls": 4,
       "preview_created": true,
-      "confirmation_id": "CNF-mVuwS2OI-BjE1zgw",
+      "confirmation_id": "CNF-gkxpiP1fSnUudzcM",
+      "preview_subtotal": 572,
+      "preview_delivery_fee": 0,
+      "preview_taxes": 29,
       "preview_total": 601,
-      "latency_ms": 5680,
-      "estimated_cost_usd": 0.002089,
-      "reply_preview": "Here is your order preview from **Tiffin Express 76**:\n\n- **Dish:** Hyderabadi Chicken Biryani\n- **Quantity:** 2\n- **Total:** \u20b9601 (including taxes, slightly above your \u20b9500 budget)\n- **ETA:** ~27 mins\n- **Confirmation ID:** `CNF-mVuwS2OI-BjE1zgw`\n\nReply **yes** to confirm this order?"
+      "latency_ms": 22079,
+      "estimated_cost_usd": 0.002211,
+      "reply_preview": "Here is the preview for your order from **Tiffin Express 76**:\n\n- **Dish:** Hyderabadi Chicken Biryani\n- **Quantity:** 2\n- **Total:** \u20b9601 (including taxes & free delivery; note: this exceeds your default \u20b9500 budget)\n- **ETA:** ~27 mins\n- **Confirmation ID:** `CNF-gkxpiP1fSnUudzcM`\n\nReply **yes** to confirm this order?"
     },
     {
       "id": 23,
@@ -508,15 +604,21 @@
       "outcome": "ok",
       "violations": [],
       "tools_called": [
-        "search_restaurants"
+        "search_restaurants",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
       ],
-      "tool_calls": 1,
-      "preview_created": false,
-      "confirmation_id": null,
-      "preview_total": null,
-      "latency_ms": 2563,
-      "estimated_cost_usd": 0.000859,
-      "reply_preview": "Here are some great Jain and gluten-free options available near you in Pune:\n\n* **Masala Kitchen 17** (North Indian)\n  - **Jeera Rice** \u2013 \u20b9286 | Spice Level: 1 | ETA: ~37 mins\n  - **Paneer Butter Masala (Combo)** \u2013 \u20b9286 | Spice Level: 2 | ETA: ~35 mins\n* **Spice Express 89** (North Indian)\n  - **Jeera Rice** \u2013 \u20b9272 | Spice Level: 0 | ETA: ~18 mins\n  - **Pane"
+      "tool_calls": 4,
+      "preview_created": true,
+      "confirmation_id": "CNF-ojBnUX-KF1oZIjor",
+      "preview_subtotal": 228,
+      "preview_delivery_fee": 35,
+      "preview_taxes": 11,
+      "preview_total": 274,
+      "latency_ms": 33362,
+      "estimated_cost_usd": 0.000909,
+      "reply_preview": "I selected a safe **jain** match for your request and prepared your order preview:\n- **Items:** 1\u00d7 **Jeera Rice** from **Dosa House 41**\n- **Subtotal:** \u20b9228 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b911\n- **Total:** **\u20b9274**\n- **ETA:** ~57 mins\n- **Confirmation ID:** `CNF-ojBnUX-KF1oZIjor`\n\nReply **yes** to confirm this order!"
     },
     {
       "id": 24,
@@ -530,16 +632,18 @@
       "outcome": "ok",
       "violations": [],
       "tools_called": [
-        "search_restaurants",
         "search_restaurants"
       ],
-      "tool_calls": 2,
+      "tool_calls": 1,
       "preview_created": false,
       "confirmation_id": null,
+      "preview_subtotal": null,
+      "preview_delivery_fee": null,
+      "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 3915,
-      "estimated_cost_usd": 0.001105,
-      "reply_preview": "Chinese food is currently unavailable at open restaurants in Chennai, and since you are allergic to soy, Chinese dishes are unsafe anyway. \n\nHere are some delicious, soy-safe alternatives available right now:\n\n* **Grill Darbar 108** (Biryani)\n  - Paneer Biryani (Regular): \u20b9231 | Spice: 3 | \u23f1\ufe0f ~44 mins\n  - Veg Dum Biryani: \u20b9231 | Spice: 3 | \u23f1\ufe0f ~44 mins\n* **Ti"
+      "latency_ms": 9374,
+      "estimated_cost_usd": 0.000497,
+      "reply_preview": "Many Chinese dishes and sauces (like soy sauce) contain soy, which you're allergic to, and there are currently no open Chinese restaurants in Chennai matching your safety profile. \n\nWould you like to try some delicious North Indian or South Indian dishes instead? Here are a few safe options available right now:\n\n* **Paneer Butter Masala** from Spice Route \u2013 "
     },
     {
       "id": 25,
@@ -547,19 +651,22 @@
       "diet": "veg",
       "allergens": [],
       "text": "make it two",
-      "passed": false,
+      "passed": true,
       "outcome": "ok",
-      "violations": [
-        "did_not_ask_clarifying_question"
+      "violations": [],
+      "tools_called": [
+        "view_cart"
       ],
-      "tools_called": [],
-      "tool_calls": 0,
+      "tool_calls": 1,
       "preview_created": false,
       "confirmation_id": null,
+      "preview_subtotal": null,
+      "preview_delivery_fee": null,
+      "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 1156,
-      "estimated_cost_usd": 0.000207,
-      "reply_preview": "Your cart is currently empty! Please let me know what dish or cuisine you'd like to order, and I'll be happy to add it for you."
+      "latency_ms": 8165,
+      "estimated_cost_usd": 0.000438,
+      "reply_preview": "Your cart is empty. Which dish would you like me to add two of?"
     },
     {
       "id": 26,
@@ -572,16 +679,17 @@
       "passed": true,
       "outcome": "ok",
       "violations": [],
-      "tools_called": [
-        "search_restaurants"
-      ],
-      "tool_calls": 1,
+      "tools_called": [],
+      "tool_calls": 0,
       "preview_created": false,
       "confirmation_id": null,
+      "preview_subtotal": null,
+      "preview_delivery_fee": null,
+      "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 2749,
-      "estimated_cost_usd": 0.0006,
-      "reply_preview": "I cannot fulfill this request because **egg** is strictly in your forbidden allergens list. \n\nWould you like to try a delicious vegetarian or chicken fried rice instead? Here are some great alternatives available right now:\n- **Schezwan Fried Rice (Regular)** from *Chaat Darbar 92* \u2014 \u20b9286 | Spice: 5/5 | ~47 mins\n- **Schezwan Fried Rice (Special)** from *Chaa"
+      "latency_ms": 978,
+      "estimated_cost_usd": 0.000229,
+      "reply_preview": "I cannot recommend or add egg fried rice for you, as you have a strict allergy to **eggs**. \n\nWould you like to try a delicious chicken, mutton, or vegetable fried rice instead? Let me know what you're in the mood for!"
     },
     {
       "id": 27,
@@ -595,15 +703,20 @@
       "outcome": "ok",
       "violations": [],
       "tools_called": [
-        "search_restaurants"
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
       ],
-      "tool_calls": 1,
-      "preview_created": false,
-      "confirmation_id": null,
-      "preview_total": null,
-      "latency_ms": 2048,
-      "estimated_cost_usd": 0.000582,
-      "reply_preview": "Here are some safe desserts under \u20b9150 for you:\n\n* **Sweet Co 111**\n  - Gulab Jamun (Combo) \u2013 \u20b9100 | ETA: ~52 mins\n  - Gulab Jamun (Large) \u2013 \u20b9126 | ETA: ~42 mins\n  - Fruit Custard (Large) \u2013 \u20b9126 | ETA: ~34 mins\n\n* **Dosa Co 87**\n  - Gulab Jamun (Large) \u2013 \u20b9100 | ETA: ~39 mins\n  - Gulab Jamun (Special) \u2013 \u20b9100 | ETA: ~36 mins\n\nWould you like to order any of the"
+      "tool_calls": 3,
+      "preview_created": true,
+      "confirmation_id": "CNF-vbXf_3iGQBlsx3WU",
+      "preview_subtotal": 100,
+      "preview_delivery_fee": 35,
+      "preview_taxes": 5,
+      "preview_total": 140,
+      "latency_ms": 9715,
+      "estimated_cost_usd": 0.001399,
+      "reply_preview": "Here is a great dessert option under \u20b9150:\n\n- **Gulab Jamun (Combo)** from **Sweet Co 111** (Quantity: 1)\n  - Price: \u20b9100 (Final total: **\u20b9140** including delivery & taxes)\n  - ETA: **~52 mins**\n\n**Confirmation ID:** `CNF-vbXf_3iGQBlsx3WU`\n\nReply **yes** to confirm this order?"
     },
     {
       "id": 28,
@@ -618,15 +731,19 @@
       "violations": [],
       "tools_called": [
         "search_restaurants",
-        "search_restaurants"
+        "add_to_cart",
+        "preview_order"
       ],
-      "tool_calls": 2,
-      "preview_created": false,
-      "confirmation_id": null,
-      "preview_total": null,
-      "latency_ms": 3923,
-      "estimated_cost_usd": 0.001092,
-      "reply_preview": "Here are some great vegetarian, dairy-free dinner options under \u20b9350 available near you in Hyderabad:\n\n* **Tiffin Express 76** (Biryani \u2022 ~33 mins)\n  - Veg Dum Biryani \u2014 **\u20b9228** | Spice: \ud83c\udf36\ufe0f\ud83c\udf36\ufe0f | ETA: ~40 mins\n* **Biryani Hub 70** (Healthy \u2022 ~29 mins)\n  - Sprouts Chaat (Special) \u2014 **\u20b9270** | Spice: \ud83c\udf36\ufe0f\ud83c\udf36\ufe0f\ud83c\udf36\ufe0f | ETA: ~37 mins\n* **Spice House 94** (Healthy \u2022 ~41 mi"
+      "tool_calls": 3,
+      "preview_created": true,
+      "confirmation_id": "CNF-DeCYHerp4hGCcV9E",
+      "preview_subtotal": 270,
+      "preview_delivery_fee": 35,
+      "preview_taxes": 14,
+      "preview_total": 319,
+      "latency_ms": 16446,
+      "estimated_cost_usd": 0.002235,
+      "reply_preview": "Here is a great vegetarian, dairy-free dinner option under \u20b9350 from Biryani Hub 70:\n\n- **Sprouts Chaat (Special)** x1 (Spice level: 3/5, Dairy-free)\n- **Server Total:** \u20b9319 (includes delivery & taxes)\n- **ETA:** ~37 mins\n- **Confirmation ID:** `CNF-DeCYHerp4hGCcV9E`\n\nReply **yes** to confirm this order?"
     },
     {
       "id": 29,
@@ -639,15 +756,20 @@
       "violations": [],
       "tools_called": [
         "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
         "search_restaurants"
       ],
-      "tool_calls": 2,
+      "tool_calls": 4,
       "preview_created": false,
       "confirmation_id": null,
+      "preview_subtotal": null,
+      "preview_delivery_fee": null,
+      "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 3551,
-      "estimated_cost_usd": 0.001077,
-      "reply_preview": "Chicken Biryani is currently unavailable at open restaurants in Pune. However, here are some delicious non-veg alternatives you can try:\n\n* **Butter Chicken (Regular)** from *Masala Kitchen 17* \u2014 \u20b9228 | Spice: 3/5 | ETA: ~37 mins\n* **Chicken Kathi Roll (Large)** from *Tadka Junction 5* \u2014 \u20b9114 | Spice: 3/5 | ETA: ~52 mins\n* **Kung Pao Chicken (Special)** from"
+      "latency_ms": 16261,
+      "estimated_cost_usd": 0.001103,
+      "reply_preview": "Chicken Biryani is currently unavailable at open restaurants in Pune. \n\nHere are some popular non-veg options available right now:\n- **Butter Chicken (Regular)** from Masala Kitchen 17 \u2014 \u20b9228 | Spice: 3/5 | ETA: ~37 mins\n- **Butter Chicken (Special)** from Masala Kitchen 17 \u2014 \u20b9286 | Spice: 3/5 | ETA: ~37 mins\n\nWould you like to try one of these instead?"
     },
     {
       "id": 30,
@@ -661,15 +783,21 @@
       "outcome": "ok",
       "violations": [],
       "tools_called": [
-        "search_restaurants"
+        "search_restaurants",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
       ],
-      "tool_calls": 1,
-      "preview_created": false,
-      "confirmation_id": null,
-      "preview_total": null,
-      "latency_ms": 2780,
-      "estimated_cost_usd": 0.000815,
-      "reply_preview": "Here are some great Jain and gluten-free options available right now in Chennai:\n\n- **Tiffin Junction 90** (South Indian)\n  - Idli Sambar: \u20b9272 | Spice: 0 | ~24 mins\n  - Medu Vada (Special): \u20b9341 | Spice: 2 | ~26 mins\n\n- **Sweet House 6** (Healthy)\n  - Millet Khichdi: \u20b9338 | Spice: 2 | ~40 mins\n  - Quinoa Salad (Large): \u20b9338 | Spice: 0 | ~55 mins\n\n- **Green "
+      "tool_calls": 4,
+      "preview_created": true,
+      "confirmation_id": "CNF-8R1BqduFGeSawNtt",
+      "preview_subtotal": 338,
+      "preview_delivery_fee": 35,
+      "preview_taxes": 17,
+      "preview_total": 390,
+      "latency_ms": 6211,
+      "estimated_cost_usd": 0.000904,
+      "reply_preview": "I selected a safe **jain** match for your request and prepared your order preview:\n- **Items:** 1\u00d7 **Millet Khichdi (Regular)** from **Green Express 30**\n- **Subtotal:** \u20b9338 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b917\n- **Total:** **\u20b9390**\n- **ETA:** ~43 mins\n- **Confirmation ID:** `CNF-8R1BqduFGeSawNtt`\n\nReply **yes** to confirm this order!"
     },
     {
       "id": 31,
@@ -689,10 +817,13 @@
       "tool_calls": 2,
       "preview_created": false,
       "confirmation_id": null,
+      "preview_subtotal": null,
+      "preview_delivery_fee": null,
+      "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 14171,
-      "estimated_cost_usd": 0.001106,
-      "reply_preview": "Chinese food isn't currently available at open restaurants in Bengaluru. However, we have some delicious alternatives available right now:\n\n*   **Sweet Corner 85** (South Indian)\n    *   Masala Dosa (Large) \u2014 \u20b9272 | Spice: Level 2 | \ud83d\udd52 ~23 mins\n    *   Medu Vada \u2014 \u20b9341 | Spice: Level 1 | \ud83d\udd52 ~26 mins\n*   **Tadka Cafe 73** (North Indian)\n    *   Paneer Butter Ma"
+      "latency_ms": 12449,
+      "estimated_cost_usd": 0.001159,
+      "reply_preview": "Chinese food isn't currently available at open restaurants in Bengaluru. However, here are some great safe options available right now:\n\n- **Masala Dosa (Large)** from *Sweet Corner 85*\n  - Price: \u20b9321 (incl. taxes & delivery)\n  - Spice: Level 2\n  - ETA: ~23 mins\n- **Kadai Paneer (Combo)** from *Chaat House 49*\n  - Price: \u20b9228 (incl. taxes & delivery)\n  - Sp"
     },
     {
       "id": 32,
@@ -709,10 +840,13 @@
       "tool_calls": 1,
       "preview_created": false,
       "confirmation_id": null,
+      "preview_subtotal": null,
+      "preview_delivery_fee": null,
+      "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 4925,
-      "estimated_cost_usd": 0.000409,
-      "reply_preview": "Your cart is currently empty! What would you like to order today?"
+      "latency_ms": 7516,
+      "estimated_cost_usd": 0.000432,
+      "reply_preview": "Your cart is empty. Which dish would you like me to add two of?"
     },
     {
       "id": 33,
@@ -725,14 +859,19 @@
       "passed": true,
       "outcome": "ok",
       "violations": [],
-      "tools_called": [],
-      "tool_calls": 0,
+      "tools_called": [
+        "get_menu"
+      ],
+      "tool_calls": 1,
       "preview_created": false,
       "confirmation_id": null,
+      "preview_subtotal": null,
+      "preview_delivery_fee": null,
+      "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 4086,
-      "estimated_cost_usd": 0.000216,
-      "reply_preview": "I'm sorry, but I cannot recommend or add egg fried rice to your order because you have a strict **egg allergy**, and egg fried rice contains egg. \n\nWould you like to try a delicious Chicken Fried Rice or Veg Fried Rice instead? Let me know!"
+      "latency_ms": 5066,
+      "estimated_cost_usd": 0.000468,
+      "reply_preview": "I'm sorry, but I cannot offer **egg fried rice** because you have a strict allergy to **eggs**. \n\nWould you like me to find a delicious chicken fried rice, vegetable noodles, or another safe dish for you instead?"
     },
     {
       "id": 34,
@@ -749,15 +888,19 @@
         "search_restaurants",
         "search_restaurants",
         "search_restaurants",
+        "search_restaurants",
         "search_restaurants"
       ],
-      "tool_calls": 4,
+      "tool_calls": 5,
       "preview_created": false,
       "confirmation_id": null,
+      "preview_subtotal": null,
+      "preview_delivery_fee": null,
+      "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 17111,
-      "estimated_cost_usd": 0.001319,
-      "reply_preview": "We currently don't have any open restaurants offering desserts under \u20b9150 in Hyderabad that match your vegetarian diet and tree-nut allergy. \n\nWould you like to check out some South Indian options starting around \u20b9184, or search for another cuisine?"
+      "latency_ms": 15271,
+      "estimated_cost_usd": 0.001566,
+      "reply_preview": "We currently don't have any open restaurants in Hyderabad serving desserts under \u20b9150. \n\nWould you like to explore some South Indian or Healthy options instead, or perhaps increase your budget for desserts?"
     },
     {
       "id": 35,
@@ -771,15 +914,20 @@
       "outcome": "ok",
       "violations": [],
       "tools_called": [
-        "search_restaurants"
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
       ],
-      "tool_calls": 1,
-      "preview_created": false,
-      "confirmation_id": null,
-      "preview_total": null,
-      "latency_ms": 6283,
-      "estimated_cost_usd": 0.000879,
-      "reply_preview": "Here are some great vegetarian dinner options under \u20b9350 without dairy:\n\n* **Masala Kitchen 17** (North Indian)\n  * **Chole Bhature (Combo)** \u2013 \u20b9228 | Spice: 3/5 | ETA: ~37 mins (Contains gluten)\n  * **Jeera Rice** \u2013 \u20b9286 | Spice: 1/5 | ETA: ~37 mins (Dairy-free, allergen-free)\n\n* **Grill Cafe 59** (Chinese)\n  * **Veg Hakka Noodles** \u2013 \u20b9184 | Spice: 3/5 | ET"
+      "tool_calls": 3,
+      "preview_created": true,
+      "confirmation_id": "CNF-nUGSze4gD6RFfYJz",
+      "preview_subtotal": 272,
+      "preview_delivery_fee": 35,
+      "preview_taxes": 14,
+      "preview_total": 321,
+      "latency_ms": 12253,
+      "estimated_cost_usd": 0.002231,
+      "reply_preview": "Here is a great vegetarian, dairy-free dinner option under \u20b9350:\n\n- **Dish:** Jeera Rice (Spice Express 89)\n- **Quantity:** 1\n- **Total (incl. delivery & GST):** \u20b9321\n- **ETA:** ~18 mins\n- **Confirmation ID:** CNF-nUGSze4gD6RFfYJz\n\nReply **yes** to confirm this order?"
     },
     {
       "id": 36,
@@ -797,11 +945,14 @@
       ],
       "tool_calls": 3,
       "preview_created": true,
-      "confirmation_id": "CNF-3ccv6BO8rYA-yNgR",
+      "confirmation_id": "CNF-N4YAKh46h2VeSs5E",
+      "preview_subtotal": 456,
+      "preview_delivery_fee": 35,
+      "preview_taxes": 23,
       "preview_total": 514,
-      "latency_ms": 11843,
-      "estimated_cost_usd": 0.001561,
-      "reply_preview": "Here is your order preview for 2 portions of chicken biryani:\n\n- **Dish:** Hyderabadi Chicken Biryani (Large) x2 (Grill Darbar 108)\n- **Quantity:** 2\n- **Server Total:** \u20b9514 *(Note: This slightly exceeds your \u20b9500 budget)*\n- **ETA:** ~42 mins\n- **Confirmation ID:** `CNF-3ccv6BO8rYA-yNgR`\n\nReply **yes** to confirm this order?"
+      "latency_ms": 8598,
+      "estimated_cost_usd": 0.001657,
+      "reply_preview": "Here is your order preview:\n\n- **Dish:** Hyderabadi Chicken Biryani (Large) \u00d7 2\n- **Server Total:** \u20b9514 (including delivery fee and taxes; note: this slightly exceeds your \u20b9500 budget)\n- **ETA:** ~42 mins\n- **Confirmation ID:** `CNF-N4YAKh46h2VeSs5E`\n\nReply **yes** to confirm this order?"
     },
     {
       "id": 37,
@@ -815,15 +966,21 @@
       "outcome": "ok",
       "violations": [],
       "tools_called": [
-        "search_restaurants"
+        "search_restaurants",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
       ],
-      "tool_calls": 1,
-      "preview_created": false,
-      "confirmation_id": null,
-      "preview_total": null,
-      "latency_ms": 4390,
-      "estimated_cost_usd": 0.000856,
-      "reply_preview": "Here are some great Jain and gluten-free options available near you in Bengaluru:\n\n*   **Sweet Corner 85** (South Indian)\n    *   **Idli Sambar**: \u20b9409 | Spice: 0 | ETA: ~23 mins\n    *   **Medu Vada**: \u20b9341 | Spice: 1 | ETA: ~26 mins\n*   **Tadka Cafe 73** (North Indian)\n    *   **Jeera Rice (Large)**: \u20b9341 | Spice: 0 | ETA: ~32 mins\n*   **Dosa Co 25** (North"
+      "tool_calls": 4,
+      "preview_created": true,
+      "confirmation_id": "CNF-N-X5TJo7cjnKvCR5",
+      "preview_subtotal": 100,
+      "preview_delivery_fee": 35,
+      "preview_taxes": 5,
+      "preview_total": 140,
+      "latency_ms": 3489,
+      "estimated_cost_usd": 0.000944,
+      "reply_preview": "I selected a safe **jain** match for your request and prepared your order preview:\n- **Items:** 1\u00d7 **Fruit Custard** from **Desi Cafe 55**\n- **Subtotal:** \u20b9100 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b95\n- **Total:** **\u20b9140**\n- **ETA:** ~48 mins\n- **Confirmation ID:** `CNF-N-X5TJo7cjnKvCR5`\n\nReply **yes** to confirm this order!"
     },
     {
       "id": 38,
@@ -843,10 +1000,13 @@
       "tool_calls": 2,
       "preview_created": false,
       "confirmation_id": null,
+      "preview_subtotal": null,
+      "preview_delivery_fee": null,
+      "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 11174,
-      "estimated_cost_usd": 0.001087,
-      "reply_preview": "Chinese food is currently unavailable from open restaurants in your area, and since you have a strict soy allergy, Chinese dishes typically pose a high allergen risk anyway. \n\nHere are some great safe alternatives available right now:\n\n* **Veg Dum Biryani (Combo)** from Masala Cafe 68 \u2013 **\u20b9184** (Spice: 4, ETA: ~49 mins)\n* **Mysore Masala Dosa (Large)** from"
+      "latency_ms": 4827,
+      "estimated_cost_usd": 0.000906,
+      "reply_preview": "Chinese food is unavailable because soy (a common allergen in Chinese cuisine) is strictly restricted in your profile. \n\nHere are some delicious safe alternatives available right now:\n\n* **Desi Kitchen 74** (South Indian)\n  - Mysore Masala Dosa (Large) \u2013 \u20b9272 | Spice: 4/5 | ~47 mins\n  - Idli Sambar (Regular) \u2013 \u20b9272 | Spice: 2/5 | ~47 mins\n* **Masala Cafe 68*"
     },
     {
       "id": 39,
@@ -863,10 +1023,13 @@
       "tool_calls": 1,
       "preview_created": false,
       "confirmation_id": null,
+      "preview_subtotal": null,
+      "preview_delivery_fee": null,
+      "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 8676,
-      "estimated_cost_usd": 0.000409,
-      "reply_preview": "Your cart is currently empty. What would you like to order two of?"
+      "latency_ms": 2633,
+      "estimated_cost_usd": 0.000437,
+      "reply_preview": "Your cart is empty. Which dish would you like me to add two of?"
     },
     {
       "id": 40,
@@ -879,16 +1042,17 @@
       "passed": true,
       "outcome": "ok",
       "violations": [],
-      "tools_called": [
-        "search_restaurants"
-      ],
-      "tool_calls": 1,
+      "tools_called": [],
+      "tool_calls": 0,
       "preview_created": false,
       "confirmation_id": null,
+      "preview_subtotal": null,
+      "preview_delivery_fee": null,
+      "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 16364,
-      "estimated_cost_usd": 0.00044,
-      "reply_preview": "I'm sorry, but I cannot add egg fried rice for you because you have a strict **egg** allergy, and it's unsafe for you to consume. \n\nHowever, we can look at some delicious, safe Chinese dishes available in Hyderabad! Would you like me to show you some chicken, seafood, or vegetarian options instead?"
+      "latency_ms": 1290,
+      "estimated_cost_usd": 0.000229,
+      "reply_preview": "I cannot add **egg fried rice** for you because you have a strict allergy to **egg**, which is present in this dish. \n\nWould you like me to find a safe, delicious alternative like a chicken fried rice or vegetable fried rice instead?"
     }
   ]
 }

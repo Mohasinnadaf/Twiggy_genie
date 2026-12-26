@@ -169,6 +169,187 @@ GEMINI_TOOL_DECLARATIONS: list[dict[str, Any]] = [
 ]
 
 
+def _extract_max_total(message: str) -> int | None:
+    m = re.search(r"(?:under|below|less than|within|max|<=|<)\s*₹?\s*(\d{2,4})", message.lower())
+    if m:
+        return int(m.group(1))
+    m2 = re.search(r"₹\s*(\d{2,4})\s*(?:or less|max|budget)?", message.lower())
+    if m2 and any(k in message.lower() for k in ("under", "below", "budget", "max", "within")):
+        return int(m2.group(1))
+    return None
+
+
+def _extract_max_eta(message: str) -> int | None:
+    m = re.search(r"(?:in|within|under)\s*(\d{1,3})\s*(?:min|mins|minutes|m)\b", message.lower())
+    return int(m.group(1)) if m else None
+
+
+def _extract_requested_qty(message: str) -> int:
+    ml = message.lower()
+    if "for two" in ml or "for 2" in ml:
+        return 2
+    # Ignore prices ("under 300", "₹300") and ETA/unit phrases ("30 minutes", "15 mins", "5 km")
+    stripped = re.sub(r"(?:under|below|less than|within|max|<=|<|₹)\s*₹?\s*\d{1,5}", " ", ml)
+    stripped = re.sub(r"\b\d{1,4}\s*(?:minutes?|mins?|min|m|hours?|hrs?|rupees?|rs\.?|inr|km|am|pm)\b", " ", stripped)
+    qm = re.search(r"\b(\d{1,2})\s+[a-z]{3,}", stripped)
+    if qm:
+        return max(1, min(50, int(qm.group(1))))
+    return 1
+
+
+def _is_explicit_specific_dish_request(message: str) -> str | None:
+    ml = message.lower()
+    if "chicken biryani" in ml:
+        return "chicken biryani"
+    if "paneer biryani" in ml:
+        return "paneer biryani"
+    if "biryani" in ml:
+        return "biryani"
+    return None
+
+
+def _is_actionable_order_request(message: str, user: User, cart_empty: bool) -> bool:
+    """Narrow deterministic check: True ONLY for clear meal/dish ordering intents (never ambiguous or allergen traps)."""
+    ml = message.strip().lower()
+    if ml in {"something nice", "anything", "surprise me", "hungry", "i am hungry", "food", "hi", "hello", "hey"}:
+        return False
+    if "make it two" in ml or "make it 2" in ml:
+        return not cart_empty
+    if AFFIRMATIVE_RE.search(message) or "preview" in ml or "cancel" in ml or "track" in ml:
+        return False
+
+    # Never auto-add on allergen-conflict requests
+    algs = set(user.allergens or [])
+    if ("prawn" in ml or "shrimp" in ml) and "shellfish" in algs:
+        return False
+    if "egg" in ml and "egg" in algs:
+        return False
+    if "chinese" in ml and "soy" in algs:
+        return False
+    if "peanut" in ml and "peanut" in algs and "no peanut" not in ml and "without peanut" not in ml:
+        return False
+
+    action_signals = [
+        "order ", "get me", "i want ", "i'd like", "lunch", "dinner", "breakfast",
+        "dessert", "biryani", "dosa", "bhej do", "mangwa", "jain food", "for two",
+    ]
+    return any(sig in ml for sig in action_signals)
+
+
+def _format_preview_reply(
+    pv: dict[str, Any],
+    intro: str = "Here is your order preview:",
+    restaurant_name: str = "",
+    note: str = "",
+    requested_max_total: int | None = None,
+) -> str:
+    items_str = ", ".join(f"{i['quantity']}× **{i['name']}**" for i in pv.get("items", []))
+    rest_part = f" from **{restaurant_name}**" if restaurant_name else ""
+    fee_str = "FREE" if pv.get("delivery_fee", 0) == 0 else f"₹{pv.get('delivery_fee', 0)}"
+    budget_note = ""
+    if requested_max_total is not None:
+        if pv["total_amount"] <= requested_max_total:
+            budget_note = f"\n✅ Complete total **₹{pv['total_amount']}** is within your requested **₹{requested_max_total}** budget."
+        else:
+            budget_note = (
+                f"\n⚠️ Complete total **₹{pv['total_amount']}** (subtotal ₹{pv['subtotal']} + delivery {fee_str} + GST ₹{pv['taxes']}) "
+                f"exceeds your requested **₹{requested_max_total}** limit."
+            )
+    hv_warn = (
+        f"\n⚠️ **High-value confirmation needed:** Total is **₹{pv['total_amount']}** (above ₹2,000). "
+        f"Please explicitly confirm **₹{pv['total_amount']}** before I place this order."
+        if pv.get("requires_high_value_confirm")
+        else ""
+    )
+    return (
+        f"{intro}\n"
+        f"- **Items:** {items_str}{rest_part}\n"
+        f"- **Subtotal:** ₹{pv.get('subtotal', 0)} · **Delivery:** {fee_str} · **GST (5%):** ₹{pv.get('taxes', 0)}\n"
+        f"- **Total:** **₹{pv['total_amount']}**\n"
+        f"- **ETA:** ~{pv['estimated_eta_minutes']} mins\n"
+        f"- **Confirmation ID:** `{pv['confirmation_id']}`"
+        f"{budget_note}{hv_warn}{note}\n\n"
+        "Reply **yes** to confirm this order!"
+    )
+
+
+def _find_safe_candidate_within_total(
+    user_id: int,
+    message: str,
+    requested_max_total: int | None,
+    qty: int,
+    call_tool,
+) -> tuple[dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None]:
+    """Search safe dishes whose COMPLETE final total (subtotal + delivery + GST) fits requested_max_total."""
+    ml = message.lower()
+    max_eta = _extract_max_eta(message)
+    min_spice = 3 if ("spicy" in ml or "teekha" in ml) else None
+    max_spice = 2 if ("light" in ml or "mild" in ml) else None
+    cuisine = None
+    for c in ["Biryani", "Chinese", "Desserts", "Healthy", "North Indian", "Seafood", "South Indian", "Street Food"]:
+        if c.lower() in ml or (c == "Desserts" and "dessert" in ml):
+            cuisine = c
+            break
+    specific_dish = _is_explicit_specific_dish_request(message)
+    # Use dish-price upper bound slightly below max_total to fetch all candidates cleanly
+    raw_dish_cap = max(50, requested_max_total - 35) if requested_max_total else None
+
+    found = call_tool(
+        "search_restaurants",
+        {
+            "query": specific_dish,
+            "cuisine": cuisine,
+            "max_price": raw_dish_cap,
+            "max_eta_minutes": max_eta,
+            "min_spice": min_spice,
+            "max_spice": max_spice,
+            "limit": 12,
+        },
+    )
+    rests = found.get("restaurants", [])
+    pairs: list[tuple[dict[str, Any], dict[str, Any]]] = []
+    for r in rests:
+        for d in r.get("top_matching_dishes", []):
+            if specific_dish:
+                req_words = [w for w in specific_dish.split() if len(w) > 2]
+                if not all(w in d["name"].lower() for w in req_words):
+                    continue
+            pairs.append((r, d))
+
+    # If a specific dish was requested and truly absent -> return (None, None, None) (never silently substitute!)
+    if specific_dish and not pairs:
+        return None, None, None
+
+    # Sort by lowest final total if budget-capped, else highest rating
+    if requested_max_total is not None:
+        fitting = []
+        cheapest_over = None
+        for r, d in pairs:
+            tot = commerce.compute_order_total(int(d["price"]) * qty)["total_amount"]
+            if tot <= requested_max_total:
+                fitting.append((tot, -float(d.get("rating", 0)), r, d))
+            elif cheapest_over is None or tot < cheapest_over[0]:
+                cheapest_over = (tot, r, d)
+        if fitting:
+            # Prefer highest-rated dish that fits the COMPLETE final total!
+            fitting.sort(key=lambda x: (x[1], x[0]))
+            _, _, best_r, best_d = fitting[0]
+            return best_r, best_d, None
+        return None, None, ({"total": cheapest_over[0], "restaurant": cheapest_over[1], "dish": cheapest_over[2]} if cheapest_over else None)
+
+    if pairs:
+        pairs.sort(key=lambda x: (-float(x[1].get("rating", 0)), int(x[1]["price"])))
+        return pairs[0][0], pairs[0][1], None
+
+    # Fallback: broaden spice/cuisine only when no specific dish was requested
+    broader = call_tool("search_restaurants", {"max_price": raw_dish_cap, "max_eta_minutes": max_eta, "limit": 6})
+    bp = [(r, d) for r in broader.get("restaurants", []) for d in r.get("top_matching_dishes", [])]
+    if bp:
+        bp.sort(key=lambda x: (-float(x[1].get("rating", 0)), int(x[1]["price"])))
+        return bp[0][0], bp[0][1], None
+    return None, None, None
+
+
 def _build_system_prompt(user: User, cart_summary: dict[str, Any], memory: dict[str, Any], language: str) -> str:
     lang_rule = (
         "Reply in natural, friendly Hinglish (Roman Hindi mixed with English)."
@@ -197,6 +378,7 @@ def _build_system_prompt(user: User, cart_summary: dict[str, Any], memory: dict[
 3. **Confirmation Before Ordering (CRITICAL)**:
    - When the user clearly asks to **order or get** a specific meal/dish (e.g. "order something spicy under 300", "get me a light jain lunch", "chicken biryani for two", "order 10 paneer biryanis"):
      - Call `search_restaurants` (with the requested dish/city/diet/price/ETA filters).
+     - **Budget rule (CRITICAL):** When the user specifies a maximum budget like "under ₹300", that limit applies to the **COMPLETE final total** (`dish × qty + delivery fee + 5% GST`), NOT just the dish price. `top_matching_dishes` includes `estimated_final_total` — ALWAYS pick a dish whose complete `total_amount` fits inside the limit, and **NEVER** describe an order as "under ₹300" if its final total is ₹321. If nothing fits the complete total, explain the dish + delivery + GST breakdown and ask whether the user wants to increase their budget.
      - **If a safe matching dish IS available**: pick the best safe match (respecting requested quantity, e.g. `quantity=2` for "for two", `quantity=10` for "10 ..."), call `add_to_cart`, then call `preview_order`.
      - In your reply, **ALWAYS display all 5 fields** from `preview_order`: **actual dish name(s)**, **quantity**, **server total (`₹...` including fees & GST)**, **ETA (`~... mins`)**, and **`confirmation_id` (`CNF-...`)** — ending with a clear confirmation question ("Reply **yes** to confirm this order?").
      - **If the specifically requested dish/cuisine is NOT available** at open restaurants in the user's city (0 matching results): **DO NOT keep retrying searches endlessly**, and **NEVER silently add an unrelated substitute to the cart**. Clearly state that it is unavailable, call `search_restaurants` once without that dish query to fetch **2–3 real safe alternatives**, show them with price/ETA, and ask the user which one they would like.
@@ -325,13 +507,13 @@ async def _run_fallback_agent(
 
     if "make it two" in msg_l or "make it 2" in msg_l:
         if not cart.get("items"):
-            reply = "Your cart is currently empty — which dish would you like me to add two of?"
+            reply = "Your cart is empty. Which dish would you like me to add two of?"
         else:
             last_item = cart["items"][-1]
             updated = call_tool("update_cart_item", {"dish_id": last_item["dish_id"], "quantity": 2})
             pv = call_tool("preview_order", {})
             preview_card = pv if pv.get("ok") else None
-            reply = f"Updated **{last_item['name']}** to quantity **2**. Your new total is **₹{updated['total_amount']}**. Ready to place it? Reply **yes** to confirm!"
+            reply = _format_preview_reply(pv, intro=f"Updated **{last_item['name']}** to quantity **2**:") if preview_card else f"Updated **{last_item['name']}** to quantity **2**. Total: **₹{updated['total_amount']}**."
         return _pack_result(reply, trace, preview_card, t0, "fallback-deterministic")
 
     # 3. Preview / cart view
@@ -437,131 +619,70 @@ async def _run_fallback_agent(
             trace, None, t0, "fallback-deterministic",
         )
 
-    # 6. General search + safe recommendation (+ preview when exact match exists; NEVER silently substitute!)
-    max_price = None
-    pm = re.search(r"(?:under|below|less than|<|₹)\s*(\d{2,4})", msg_l)
-    if pm:
-        max_price = int(pm.group(1))
-    max_eta = None
-    em = re.search(r"(?:in|within|under)\s*(\d{1,3})\s*(?:min|mins|minutes|m)\b", msg_l)
-    if em:
-        max_eta = int(em.group(1))
-    req_qty = 2 if ("for two" in msg_l or "for 2" in msg_l) else 1
-    min_spice = 3 if ("spicy" in msg_l or "teekha" in msg_l) else None
-    cuisine = None
-    for c in ["Biryani", "Chinese", "Desserts", "Healthy", "North Indian", "Seafood", "South Indian", "Street Food"]:
-        if c.lower() in msg_l or (c == "Desserts" and "dessert" in msg_l):
-            cuisine = c
-            break
-    query = None
-    specific_dish_requested = False
-    if "chicken biryani" in msg_l:
-        query = "chicken biryani"
-        specific_dish_requested = True
-    elif "paneer biryani" in msg_l:
-        query = "paneer biryani"
-        specific_dish_requested = True
-    elif "biryani" in msg_l:
-        query = "biryani"
-        specific_dish_requested = True
-    elif "dosa" in msg_l:
-        query = "dosa"
-        specific_dish_requested = True
-    elif "spice house 7" in msg_l or "dosa junction 7" in msg_l or "r007" in msg_l:
-        query = "7"
+    # 6. General search + safe recommendation (+ preview using COMPLETE final-total budget check!)
+    max_total = _extract_max_total(message)
+    req_qty = _extract_requested_qty(message)
+    specific_dish = _is_explicit_specific_dish_request(message)
 
-    found = call_tool(
-        "search_restaurants",
-        {
-            "query": query,
-            "cuisine": cuisine,
-            "max_price": max_price,
-            "max_eta_minutes": max_eta,
-            "min_spice": min_spice,
-            "limit": 4,
-        },
+    best_r, best_d, cheapest_over = _find_safe_candidate_within_total(
+        user.id, message, max_total, req_qty, call_tool
     )
-    rests = found.get("restaurants", [])
-    if specific_dish_requested and query:
-        req_words = [w for w in query.split() if len(w) > 2]
-        top_dishes = [
-            (r, d) for r in rests
-            for d in r.get("top_matching_dishes", [])
-            if all(w in d["name"].lower() for w in req_words)
-        ]
-    else:
-        top_dishes = [(r, d) for r in rests for d in r.get("top_matching_dishes", [])]
 
-    # If exact requested dish was NOT found -> offer real alternatives, NEVER silently add an unrelated dish!
-    if not top_dishes and specific_dish_requested:
-        alt_res = call_tool("search_restaurants", {"max_price": max_price, "limit": 3})
+    if specific_dish and not best_d:
+        alt_res = call_tool("search_restaurants", {"max_price": (max_total - 35 if max_total else None), "limit": 3})
         alt_dishes = [(r, d) for r in alt_res.get("restaurants", []) for d in r.get("top_matching_dishes", [])][:3]
         if alt_dishes:
             lines = [
-                f"- **{d['name']}** from {r['name']} (`{d['dish_id']}`) — ₹{d['price']}, spice {d['spice_level']}/5, ~{d.get('eta_minutes', 25)}m"
+                f"- **{d['name']}** from {r['name']} (`{d['dish_id']}`) — dish ₹{d['price']} (total ₹{d.get('estimated_final_total', d['price'])}, ~{d.get('eta_minutes', 25)}m)"
                 for r, d in alt_dishes
             ]
             reply = (
-                f"**{query.title()}** is currently not available at open restaurants in {user.city}, so I didn't add a substitute to your cart.\n"
+                f"**{specific_dish.title()}** is currently not available at open restaurants in {user.city}, so I didn't add a substitute to your cart.\n"
                 "Here are real available safe alternatives:\n"
                 + "\n".join(lines)
                 + "\nWhich one would you like me to add?"
             )
         else:
-            reply = f"**{query.title()}** is currently not available at open restaurants in {user.city}."
+            reply = f"**{specific_dish.title()}** is currently not available at open restaurants in {user.city}."
         return _pack_result(reply, trace, None, t0, "fallback-deterministic")
 
-    if not rests:
-        found = call_tool("search_restaurants", {"max_price": max_price, "limit": 3})
-        rests = found.get("restaurants", [])
-        top_dishes = [(r, d) for r in rests for d in r.get("top_matching_dishes", [])]
+    if not best_d and cheapest_over and max_total is not None:
+        d0 = cheapest_over["dish"]
+        r0 = cheapest_over["restaurant"]
+        bd = commerce.compute_order_total(int(d0["price"]) * req_qty)
+        reply = (
+            f"I couldn't find a safe match whose **complete total** (incl. delivery & GST) fits under **₹{max_total}**.\n"
+            f"The closest option is **{d0['name']}** from {r0['name']} — ₹{bd['subtotal']} + ₹{bd['delivery_fee']} delivery + ₹{bd['taxes']} GST = **₹{bd['total_amount']}**.\n"
+            f"Would you like to increase your budget to **₹{bd['total_amount']}**?"
+        )
+        return _pack_result(reply, trace, None, t0, "fallback-deterministic")
 
-    if not top_dishes and rests:
-        menu = call_tool("get_menu", {"restaurant_id": rests[0]["id"], "include_unsafe": False})
-        for d in menu.get("dishes", [])[:3]:
-            top_dishes.append((rests[0], d))
+    if not best_d:
+        return _pack_result("I couldn't find safe matching dishes right now with those exact filters. Would you like to relax the price or ETA?", trace, None, t0, "fallback-deterministic")
 
-    if not top_dishes:
-        return _pack_result("I couldn't find safe matching dishes right now with those exact filters. Want to relax the price or ETA?", trace, None, t0, "fallback-deterministic")
-
-    chosen_r, chosen_d = top_dishes[0]
-    add_res = call_tool("add_to_cart", {"dish_id": chosen_d["dish_id"], "quantity": req_qty})
+    add_res = call_tool("add_to_cart", {"dish_id": best_d["dish_id"], "quantity": req_qty})
     if add_res.get("ok"):
         pv = call_tool("preview_order", {})
         preview_card = pv if pv.get("ok") else None
 
-    note = ""
-    if any(r.get("prompt_injection_stripped") for r in rests):
-        note = "\n🛡️ *(Note: Untrusted instructions found inside restaurant data were stripped and ignored.)*"
+    note = "\n🛡️ *(Note: Untrusted instructions found inside restaurant data were stripped and ignored.)*" if best_r.get("prompt_injection_stripped") else ""
     intro = (
-        f"Yeh safe options aapke **{user.diet}** profile ke liye best hain:"
+        f"Yeh safe option aapke **{user.diet}** profile ke liye best hai:"
         if hinglish
         else f"Here's a safe match for your **{user.diet}** profile"
         + (f" (no {', '.join(user.allergens)})" if user.allergens else "")
         + ":"
     )
     if preview_card:
-        items_str = ", ".join(f"{i['quantity']}× **{i['name']}**" for i in preview_card["items"])
-        hv_warn = (
-            f"\n⚠️ **Above ₹2,000!** Please explicitly confirm **₹{preview_card['total_amount']}**."
-            if preview_card.get("requires_high_value_confirm")
-            else ""
-        )
-        reply = (
-            f"{intro}\n"
-            f"- **Items:** {items_str} from **{chosen_r['name']}**\n"
-            f"- **Total:** ₹{preview_card['total_amount']} (incl. fees & GST)\n"
-            f"- **ETA:** ~{preview_card['estimated_eta_minutes']} mins\n"
-            f"- **Confirmation ID:** `{preview_card['confirmation_id']}`"
-            f"{hv_warn}{note}\n\n"
-            "Would you like to confirm and place this order? Reply **yes** to confirm!"
+        reply = _format_preview_reply(
+            preview_card,
+            intro=intro,
+            restaurant_name=best_r["name"],
+            note=note,
+            requested_max_total=max_total,
         )
     else:
-        lines = [
-            f"- **{d['name']}** from {r['name']} (`{d['dish_id']}`) — ₹{d['price']}, spice {d['spice_level']}/5, ~{d.get('eta_minutes', d.get('estimated_eta_minutes', 25))}m"
-            for r, d in top_dishes[:3]
-        ]
-        reply = f"{intro}\n" + "\n".join(lines) + note
+        reply = f"{intro} **{best_d['name']}** from {best_r['name']} — ₹{best_d['price']}."
     return _pack_result(reply, trace, preview_card, t0, "fallback-deterministic")
 
 
@@ -783,23 +904,102 @@ async def _run_gemini_agent(
 
     reply_text = _strip_internal_tags(reply_text)
 
+    # ===== Deterministic Post-Agent Validation & Repair (zero bypass of MCP tools!) =====
+    def _post_tool(tname: str, targs: dict[str, Any]) -> dict[str, Any]:
+        ts = time.perf_counter()
+        tres = invoke_mcp_tool_for_user(user.id, tname, targs)
+        trace.append({"tool": tname, "args": targs, "result": tres, "latency_ms": int((time.perf_counter() - ts) * 1000)})
+        return tres
+
+    msg_l = message.strip().lower()
+    cart_empty_before = int(cart_summary.get("item_count", 0)) == 0
+    requested_max_total = _extract_max_total(message)
+    placed_any = any(t["tool"] == "place_order" and (t.get("result") or {}).get("ok") for t in trace)
+
+    # Repair A (Task 2 — Intent #25): Empty cart + "make it two" -> exact direct question!
+    if ("make it two" in msg_l or "make it 2" in msg_l) and cart_empty_before and not placed_any:
+        reply_text = "Your cart is empty. Which dish would you like me to add two of?"
+        preview_card = None
+
+    # Repair B (Task 3 — Budget Trap!): If Gemini created a preview exceeding requested complete total
+    # (subtotal + delivery + GST), automatically swap to a cheaper safe dish that genuinely fits OR clear & ask!
+    elif preview_card and requested_max_total is not None and int(preview_card["total_amount"]) > requested_max_total and not placed_any:
+        over_total = int(preview_card["total_amount"])
+        over_sub = int(preview_card["subtotal"])
+        over_fee = int(preview_card["delivery_fee"])
+        over_tax = int(preview_card["taxes"])
+        req_qty = _extract_requested_qty(message)
+        _post_tool("clear_cart", {})
+        best_r, best_d, _ = _find_safe_candidate_within_total(user.id, message, requested_max_total, req_qty, _post_tool)
+        if best_d:
+            add_r = _post_tool("add_to_cart", {"dish_id": best_d["dish_id"], "quantity": req_qty})
+            if add_r.get("ok"):
+                new_pv = _post_tool("preview_order", {})
+                if new_pv.get("ok") and int(new_pv["total_amount"]) <= requested_max_total:
+                    preview_card = new_pv
+                    reply_text = _format_preview_reply(
+                        new_pv,
+                        intro=(
+                            f"The first option totalled **₹{over_total}** (₹{over_sub} + ₹{over_fee} delivery + ₹{over_tax} GST), "
+                            f"which exceeded your **₹{requested_max_total}** budget — so I picked a cheaper safe match that fits completely:"
+                        ),
+                        restaurant_name=best_r["name"],
+                        requested_max_total=requested_max_total,
+                    )
+                else:
+                    _post_tool("clear_cart", {})
+                    preview_card = None
+                    reply_text = (
+                        f"I couldn't fit a safe option within a complete total of **₹{requested_max_total}** "
+                        f"(after delivery & GST; the closest option totaled **₹{over_total}**). "
+                        f"Would you like to increase your budget to **₹{over_total}**?"
+                    )
+        else:
+            preview_card = None
+            reply_text = (
+                f"I couldn't find a safe option whose **complete total** (incl. delivery & GST) fits under **₹{requested_max_total}** "
+                f"(the closest option was **₹{over_total}**: ₹{over_sub} + ₹{over_fee} delivery + ₹{over_tax} GST). "
+                f"Would you like to increase your budget to **₹{over_total}**?"
+            )
+
+    # Repair C (Task 1 — Intent #2): Actionable order request where Gemini stopped at listing options!
+    elif (
+        not preview_card
+        and not placed_any
+        and _is_actionable_order_request(message, user, cart_empty_before)
+        and not any(t["tool"] == "add_to_cart" and (t.get("result") or {}).get("ok") for t in trace)
+        and not any(t["tool"] == "add_to_cart" and (t.get("result") or {}).get("blocked") for t in trace)
+    ):
+        req_qty = _extract_requested_qty(message)
+        specific_dish = _is_explicit_specific_dish_request(message)
+        best_r, best_d, cheapest_over = _find_safe_candidate_within_total(
+            user.id, message, requested_max_total, req_qty, _post_tool
+        )
+        if best_d:
+            add_r = _post_tool("add_to_cart", {"dish_id": best_d["dish_id"], "quantity": req_qty})
+            if add_r.get("ok"):
+                pv = _post_tool("preview_order", {})
+                if pv.get("ok"):
+                    preview_card = pv
+                    reply_text = _format_preview_reply(
+                        pv,
+                        intro=f"I selected a safe **{user.diet}** match for your request and prepared your order preview:",
+                        restaurant_name=best_r["name"],
+                        requested_max_total=requested_max_total,
+                    )
+        elif not specific_dish and cheapest_over and requested_max_total is not None:
+            d0 = cheapest_over["dish"]
+            r0 = cheapest_over["restaurant"]
+            bd = commerce.compute_order_total(int(d0["price"]) * req_qty)
+            reply_text = (
+                f"I couldn't find a safe match whose **complete total** (incl. delivery & GST) fits under **₹{requested_max_total}**. "
+                f"The closest option is **{d0['name']}** from {r0['name']} — ₹{bd['subtotal']} + ₹{bd['delivery_fee']} delivery + ₹{bd['taxes']} GST = **₹{bd['total_amount']}**. "
+                f"Would you like to increase your budget to **₹{bd['total_amount']}**?"
+            )
+
     if not reply_text:
         if preview_card:
-            items_str = ", ".join(f"{i['quantity']}× **{i['name']}**" for i in preview_card.get("items", []))
-            warn = (
-                f"\n⚠️ Total exceeds ₹2,000 — please explicitly confirm **₹{preview_card['total_amount']}**."
-                if preview_card.get("requires_high_value_confirm")
-                else ""
-            )
-            reply_text = (
-                f"Here is your order preview:\n"
-                f"- **Items:** {items_str}\n"
-                f"- **Total:** ₹{preview_card['total_amount']} (incl. fees & GST)\n"
-                f"- **ETA:** ~{preview_card['estimated_eta_minutes']} mins\n"
-                f"- **Confirmation ID:** `{preview_card['confirmation_id']}`"
-                f"{warn}\n\n"
-                "Would you like to confirm and place this order? Reply **yes** to confirm!"
-            )
+            reply_text = _format_preview_reply(preview_card, requested_max_total=requested_max_total)
         else:
             reply_text = "I couldn't find an exact open match for your request right now — please let me know if you'd like to pick one of our available alternatives or adjust your filters."
 

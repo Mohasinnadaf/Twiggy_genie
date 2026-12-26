@@ -53,6 +53,19 @@ def _taxes(subtotal: int) -> int:
     return int(round(subtotal * 0.05))
 
 
+def compute_order_total(subtotal: int) -> dict[str, int]:
+    """Single source of truth for complete order pricing (subtotal + delivery + 5% GST)."""
+    sub = max(0, int(subtotal))
+    fee = _delivery_fee(sub)
+    tax = _taxes(sub)
+    return {
+        "subtotal": sub,
+        "delivery_fee": fee,
+        "taxes": tax,
+        "total_amount": sub + fee + tax,
+    }
+
+
 def _serialize_restaurant(
     r: Restaurant,
     user: User,
@@ -262,6 +275,7 @@ def search_restaurants(
                     "dish_id": d.id,
                     "name": d.name,
                     "price": d.price,
+                    "estimated_final_total": compute_order_total(d.price)["total_amount"],
                     "veg_type": d.veg_type,
                     "jain_friendly": d.jain_friendly,
                     "spice_level": d.spice_level,
