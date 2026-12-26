@@ -208,3 +208,16 @@ class GroupOrderItem(Base):
     group = relationship("GroupOrder", back_populates="items")
     dish = relationship("Dish")
     restaurant = relationship("Restaurant")
+
+
+class SessionSafetyOverride(Base):
+    """Per-(user, session) stricter diet & allergen constraints stated during chat."""
+    __tablename__ = "session_safety_overrides"
+    __table_args__ = (UniqueConstraint("user_id", "session_id", name="uq_session_safety"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    session_id = Column(String(64), nullable=False, index=True)
+    strict_diet = Column(String(32), nullable=True)  # Only ever tightens profile diet
+    extra_allergens = Column(JSON, nullable=False, default=list)
+    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)

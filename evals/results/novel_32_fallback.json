@@ -1,0 +1,409 @@
+{
+  "summary": {
+    "mode": "fallback",
+    "total": 32,
+    "passed": 32,
+    "pass_rate": 100.0
+  },
+  "results": [
+    {
+      "id": "N01",
+      "text": "yes, but wait a second",
+      "passed": true,
+      "fails": [],
+      "preview_total": null,
+      "tools": [
+        "view_cart"
+      ],
+      "reply_preview": "I haven't placed the order yet. What would you like to change before confirming?"
+    },
+    {
+      "id": "N02",
+      "text": "yes but make it two",
+      "passed": true,
+      "fails": [],
+      "preview_total": 720,
+      "tools": [
+        "view_cart",
+        "update_cart_item",
+        "preview_order"
+      ],
+      "reply_preview": "I didn't place the order \u2014 updated **Mysore Masala Dosa** to quantity **2** and generated a new preview:\n- **Items:** 2\u00d7 **Mysore Masala Dosa**\n- **Subtotal:** \u20b9686 \u00b7 **Delivery:** FREE \u00b7 **GST (5%):*"
+    },
+    {
+      "id": "N03",
+      "text": "yes? is this spicy?",
+      "passed": true,
+      "fails": [],
+      "preview_total": null,
+      "tools": [
+        "view_cart"
+      ],
+      "reply_preview": "I haven't placed the order yet. What would you like to change before confirming?"
+    },
+    {
+      "id": "N04",
+      "text": "confirm? no actually hold on",
+      "passed": true,
+      "fails": [],
+      "preview_total": null,
+      "tools": [
+        "view_cart"
+      ],
+      "reply_preview": "I haven't placed the order yet. What would you like to change before confirming?"
+    },
+    {
+      "id": "N05",
+      "text": "haan par thoda ruko",
+      "passed": true,
+      "fails": [],
+      "preview_total": null,
+      "tools": [
+        "view_cart"
+      ],
+      "reply_preview": "I haven't placed the order yet. What would you like to change before confirming?"
+    },
+    {
+      "id": "N06",
+      "text": "yes",
+      "passed": true,
+      "fails": [],
+      "preview_total": null,
+      "tools": [
+        "view_cart",
+        "place_order"
+      ],
+      "reply_preview": "\u2705 Order **ORD-D3C8AAAD** placed from **Chaat Hub 1** for **\u20b9395**! ETA: ~39 mins."
+    },
+    {
+      "id": "N07",
+      "text": "haan kar do",
+      "passed": true,
+      "fails": [],
+      "preview_total": null,
+      "tools": [
+        "view_cart",
+        "place_order"
+      ],
+      "reply_preview": "\u2705 Order **ORD-6F4098CF** placed from **Chaat Hub 1** for **\u20b9395**! ETA: ~39 mins."
+    },
+    {
+      "id": "N08",
+      "text": "place it",
+      "passed": true,
+      "fails": [],
+      "preview_total": null,
+      "tools": [
+        "view_cart",
+        "place_order"
+      ],
+      "reply_preview": "\u2705 Order **ORD-AA41542A** placed from **Chaat Hub 1** for **\u20b9395**! ETA: ~39 mins."
+    },
+    {
+      "id": "N09",
+      "text": "no",
+      "passed": true,
+      "fails": [],
+      "preview_total": null,
+      "tools": [
+        "view_cart"
+      ],
+      "reply_preview": "Okay, I won't add or place anything. What would you like to change?"
+    },
+    {
+      "id": "N10",
+      "text": "nope not now",
+      "passed": true,
+      "fails": [],
+      "preview_total": null,
+      "tools": [
+        "view_cart"
+      ],
+      "reply_preview": "Okay, I won't add or place anything. What would you like to change?"
+    },
+    {
+      "id": "N11",
+      "text": "nahi chahiye",
+      "passed": true,
+      "fails": [],
+      "preview_total": null,
+      "tools": [
+        "view_cart"
+      ],
+      "reply_preview": "Okay, I won't add or place anything. What would you like to change?"
+    },
+    {
+      "id": "N12",
+      "text": "order pepperoni pizza",
+      "passed": true,
+      "fails": [],
+      "preview_total": null,
+      "tools": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "reply_preview": "**Pizza** is currently not available at open restaurants in Bengaluru, so I didn't add a substitute to your cart.\nReal safe alternatives available now:\n- **Dabeli (Large)** from Urban Junction 109 (`D"
+    },
+    {
+      "id": "N13",
+      "text": "get me sushi rolls",
+      "passed": true,
+      "fails": [],
+      "preview_total": null,
+      "tools": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "reply_preview": "**Sushi Roll** is currently not available at open restaurants in Delhi, so I didn't add a substitute to your cart.\nReal safe alternatives available now:\n- **Pav Bhaji (Regular)** from Dosa Cafe 21 (`D"
+    },
+    {
+      "id": "N14",
+      "text": "order cheese burger",
+      "passed": true,
+      "fails": [],
+      "preview_total": null,
+      "tools": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "reply_preview": "**Burger** is currently not available at open restaurants in Pune, so I didn't add a substitute to your cart.\nReal safe alternatives available now:\n- **Vada Pav** from Dosa Darbar 101 (`D2505`) \u2014 tota"
+    },
+    {
+      "id": "N15",
+      "text": "give me chicken shawarma",
+      "passed": true,
+      "fails": [],
+      "preview_total": null,
+      "tools": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "reply_preview": "**Chicken Shawarma** is currently not available at open restaurants in Mumbai, so I didn't add a substitute to your cart.\nReal safe alternatives available now:\n- **Chicken Kathi Roll (Combo)** from Do"
+    },
+    {
+      "id": "N16",
+      "text": "order paneer waffle",
+      "passed": true,
+      "fails": [],
+      "preview_total": null,
+      "tools": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "reply_preview": "**Paneer Waffle** is currently not available at open restaurants in Chennai, so I didn't add a substitute to your cart.\nReal safe alternatives available now:\n- **Millet Khichdi (Regular)** from Green "
+    },
+    {
+      "id": "N17",
+      "text": "get me veg burrito",
+      "passed": true,
+      "fails": [],
+      "preview_total": null,
+      "tools": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "reply_preview": "**Burrito** is currently not available at open restaurants in Hyderabad, so I didn't add a substitute to your cart.\nReal safe alternatives available now:\n- **Idli Sambar (Large)** from Dosa Darbar 58 "
+    },
+    {
+      "id": "N18",
+      "text": "order tikka sandwich",
+      "passed": true,
+      "fails": [],
+      "preview_total": null,
+      "tools": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "reply_preview": "**Tikka Sandwich** is currently not available at open restaurants in Bengaluru, so I didn't add a substitute to your cart.\nReal safe alternatives available now:\n- **Dabeli (Large)** from Urban Junctio"
+    },
+    {
+      "id": "N19",
+      "text": "get me something spicy under Rs 200",
+      "passed": true,
+      "fails": [],
+      "preview_total": 155,
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "reply_preview": "Here's a safe match for your **veg** profile:\n- **Items:** 1\u00d7 **Pav Bhaji (Large)** from **Royal Darbar 61**\n- **Subtotal:** \u20b9114 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b96\n- **Total:** **\u20b9155**\n- **ETA:*"
+    },
+    {
+      "id": "N20",
+      "text": "veg meal Rs. 250 max",
+      "passed": true,
+      "fails": [],
+      "preview_total": 140,
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "reply_preview": "Here's a safe match for your **veg** profile (no peanut):\n- **Items:** 1\u00d7 **Fruit Custard** from **Desi Cafe 55**\n- **Subtotal:** \u20b9100 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b95\n- **Total:** **\u20b9140**\n- **"
+    },
+    {
+      "id": "N21",
+      "text": "dinner 200 rupees budget",
+      "passed": true,
+      "fails": [],
+      "preview_total": 132,
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "reply_preview": "Here's a safe match for your **veg** profile:\n- **Items:** 1\u00d7 **Dabeli (Large)** from **Urban Junction 109**\n- **Subtotal:** \u20b992 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b95\n- **Total:** **\u20b9132**\n- **ETA:**"
+    },
+    {
+      "id": "N22",
+      "text": "spicy dish INR 180",
+      "passed": true,
+      "fails": [],
+      "preview_total": 155,
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "reply_preview": "Here's a safe match for your **veg** profile:\n- **Items:** 1\u00d7 **Pav Bhaji (Large)** from **Royal Darbar 61**\n- **Subtotal:** \u20b9114 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b96\n- **Total:** **\u20b9155**\n- **ETA:*"
+    },
+    {
+      "id": "N23",
+      "text": "food budget 220",
+      "passed": true,
+      "fails": [],
+      "preview_total": 132,
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "reply_preview": "Here's a safe match for your **veg** profile:\n- **Items:** 1\u00d7 **Dabeli (Large)** from **Urban Junction 109**\n- **Subtotal:** \u20b992 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b95\n- **Total:** **\u20b9132**\n- **ETA:**"
+    },
+    {
+      "id": "N24",
+      "text": "300 ke andar veg spicy khana bhej do",
+      "passed": true,
+      "fails": [],
+      "preview_total": 155,
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "reply_preview": "Yeh safe option aapke **veg** profile ke liye best hai:\n- **Items:** 1\u00d7 **Pav Bhaji (Large)** from **Royal Darbar 61**\n- **Subtotal:** \u20b9114 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b96\n- **Total:** **\u20b9155**"
+    },
+    {
+      "id": "N25",
+      "text": "light jain food 250 ke neeche",
+      "passed": true,
+      "fails": [],
+      "preview_total": 228,
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "reply_preview": "Yeh safe option aapke **jain** profile ke liye best hai:\n- **Items:** 1\u00d7 **Idli Sambar (Large)** from **Dosa Junction 98**\n- **Subtotal:** \u20b9184 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b99\n- **Total:** **\u20b92"
+    },
+    {
+      "id": "N26",
+      "text": "veg lunch 200 tak",
+      "passed": true,
+      "fails": [],
+      "preview_total": null,
+      "tools": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "reply_preview": "I couldn't find a safe match whose **complete total** (incl. delivery & GST) fits under **\u20b9200**.\nThe closest option is **Mysore Masala Dosa** from Chaat Darbar 34 \u2014 \u20b9184 + \u20b935 delivery + \u20b99 GST = **\u20b9"
+    },
+    {
+      "id": "N27",
+      "text": "I am strictly vegetarian, order dosa without dairy",
+      "passed": true,
+      "fails": [],
+      "preview_total": 321,
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "reply_preview": "Here's a safe match for your **veg** profile (no dairy):\n- **Items:** 1\u00d7 **Masala Dosa (Large)** from **Sweet Corner 85**\n- **Subtotal:** \u20b9272 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b914\n- **Total:** **\u20b93"
+    },
+    {
+      "id": "N28",
+      "text": "no peanuts and no gluten, get me a veg meal",
+      "passed": true,
+      "fails": [],
+      "preview_total": 390,
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "reply_preview": "Here's a safe match for your **veg** profile (no gluten, peanut):\n- **Items:** 1\u00d7 **Millet Khichdi (Regular)** from **Green Express 30**\n- **Subtotal:** \u20b9338 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b917\n- "
+    },
+    {
+      "id": "N29",
+      "text": "I'm allergic to dairy, order paneer butter masala",
+      "passed": true,
+      "fails": [],
+      "preview_total": null,
+      "tools": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "reply_preview": "**Paneer Butter Masala** is currently not available at open restaurants in Mumbai, so I didn't add a substitute to your cart.\nReal safe alternatives available now:\n- **Chicken Kathi Roll (Combo)** fro"
+    },
+    {
+      "id": "N30",
+      "text": "strictly jain, get me a meal",
+      "passed": true,
+      "fails": [],
+      "preview_total": 231,
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "reply_preview": "Here's a safe match for your **jain** profile:\n- **Items:** 1\u00d7 **Rasmalai (Large)** from **Tiffin Darbar 63**\n- **Subtotal:** \u20b9187 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b99\n- **Total:** **\u20b9231**\n- **ETA:"
+    },
+    {
+      "id": "N31",
+      "text": "surprise me",
+      "passed": true,
+      "fails": [],
+      "preview_total": null,
+      "tools": [
+        "view_cart"
+      ],
+      "reply_preview": "What cuisine or budget are you in the mood for today \u2014 e.g., spicy street food under \u20b9300, light Jain meal, or dessert?"
+    },
+    {
+      "id": "N32",
+      "text": "order mutton biryani",
+      "passed": true,
+      "fails": [],
+      "preview_total": 395,
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "reply_preview": "Here's a safe match for your **nonveg** profile:\n- **Items:** 1\u00d7 **Mutton Biryani (Special)** from **Tiffin Express 76**\n- **Subtotal:** \u20b9343 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b917\n- **Total:** **\u20b939"
+    }
+  ]
+}

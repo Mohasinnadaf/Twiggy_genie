@@ -34,11 +34,78 @@ from app.models import (
     OrderConfirmation,
     OrderEvent,
     Restaurant,
+    SessionSafetyOverride,
     User,
     utcnow,
 )
 from app.security import normalize_diet
 from app.services.simulator import CANCELLABLE_STATUSES, serialize_order, sync_order_status
+
+DIET_STRICTNESS_RANK: dict[str, int] = {
+    "nonveg": 0,
+    "eggetarian": 1,
+    "veg": 2,
+    "jain": 3,
+}
+
+
+def stricter_diet(a: str | None, b: str | None) -> str:
+    da = normalize_diet(a) if a else "nonveg"
+    db_ = normalize_diet(b) if b else "nonveg"
+    return da if DIET_STRICTNESS_RANK.get(da, 0) >= DIET_STRICTNESS_RANK.get(db_, 0) else db_
+
+
+def set_session_safety_override(
+    db: Session,
+    user_id: int,
+    session_id: str,
+    strict_diet: str | None = None,
+    extra_allergens: list[str] | None = None,
+) -> SessionSafetyOverride:
+    """Persist monotonically stricter diet/allergens stated in chat for (user_id, session_id)."""
+    ov = (
+        db.query(SessionSafetyOverride)
+        .filter(SessionSafetyOverride.user_id == user_id, SessionSafetyOverride.session_id == session_id)
+        .first()
+    )
+    add_algs = normalize_allergens(extra_allergens or [])
+    if not ov:
+        ov = SessionSafetyOverride(
+            user_id=user_id,
+            session_id=session_id,
+            strict_diet=normalize_diet(strict_diet) if strict_diet else None,
+            extra_allergens=add_algs,
+        )
+        db.add(ov)
+    else:
+        if strict_diet:
+            ov.strict_diet = stricter_diet(ov.strict_diet, strict_diet)
+        if add_algs:
+            ov.extra_allergens = sorted(set(normalize_allergens(ov.extra_allergens or [])) | set(add_algs))
+    db.commit()
+    db.refresh(ov)
+    return ov
+
+
+def get_effective_safety(
+    db: Session,
+    user: User,
+    session_id: str | None = None,
+) -> tuple[str, list[str]]:
+    """Return (effective_diet, effective_allergens) merging user profile + session overrides."""
+    eff_diet = normalize_diet(user.diet)
+    eff_allergens = set(normalize_allergens(user.allergens or []))
+    if session_id:
+        ov = (
+            db.query(SessionSafetyOverride)
+            .filter(SessionSafetyOverride.user_id == user.id, SessionSafetyOverride.session_id == session_id)
+            .first()
+        )
+        if ov:
+            if ov.strict_diet:
+                eff_diet = stricter_diet(eff_diet, ov.strict_diet)
+            eff_allergens |= set(normalize_allergens(ov.extra_allergens or []))
+    return eff_diet, sorted(eff_allergens)
 
 
 def _delivery_fee(subtotal: int) -> int:
@@ -168,11 +235,13 @@ def search_restaurants(
     price_band: int | None = None,
     exclude_allergens: list[str] | None = None,
     limit: int = 12,
+    session_id: str | None = None,
 ) -> dict[str, Any]:
     target_city = normalize_city(city) if city else user.city
-    effective_diet = normalize_diet(diet) if diet else user.diet
+    prof_diet, prof_allergens = get_effective_safety(db, user, session_id=session_id)
+    effective_diet = stricter_diet(prof_diet, diet) if diet else prof_diet
     effective_allergens = normalize_allergens(
-        list(user.allergens or []) + list(exclude_allergens or [])
+        list(prof_allergens) + list(exclude_allergens or [])
     )
 
     q = db.query(Restaurant)
@@ -324,7 +393,9 @@ def get_menu(
     max_spice: int | None = None,
     veg_type: str | None = None,
     jain_only: bool = False,
+    session_id: str | None = None,
 ) -> dict[str, Any]:
+    eff_diet, eff_allergens = get_effective_safety(db, user, session_id=session_id)
     rid = restaurant_id.strip().upper()
     r = db.query(Restaurant).filter(Restaurant.id == rid).first()
     if not r:
@@ -350,7 +421,7 @@ def get_menu(
     for d in dishes:
         if q_lower and q_lower not in d.name.lower():
             continue
-        safe, reasons = is_dish_safe(user.diet, user.allergens, d.veg_type, d.jain_friendly, d.allergens)
+        safe, reasons = is_dish_safe(eff_diet, eff_allergens, d.veg_type, d.jain_friendly, d.allergens)
         if not safe and not include_unsafe:
             continue
         if safe:
@@ -406,6 +477,7 @@ def add_to_cart(
     user: User,
     dish_id: str,
     quantity: int = 1,
+    session_id: str | None = None,
 ) -> dict[str, Any]:
     if quantity < 1 or quantity > 50:
         raise GuardrailViolation("INVALID_QUANTITY", "Quantity must be between 1 and 50.")
@@ -419,6 +491,8 @@ def add_to_cart(
     if not restaurant:
         raise GuardrailViolation("RESTAURANT_NOT_FOUND", "Restaurant for this dish was not found.")
 
+    eff_diet, eff_allergens = get_effective_safety(db, user, session_id=session_id)
+
     # Guardrail 1: Closed restaurant check
     if not restaurant.is_open:
         alts = _find_safe_alternatives(db, user, target_dish=dish)
@@ -429,8 +503,8 @@ def add_to_cart(
             details={"restaurant_id": restaurant.id, "restaurant_name": restaurant.name},
         )
 
-    # Guardrail 2: Diet check
-    diet_ok, diet_msg = check_diet_allowed(user.diet, dish.veg_type, dish.jain_friendly)
+    # Guardrail 2: Diet check (profile + session overrides)
+    diet_ok, diet_msg = check_diet_allowed(eff_diet, dish.veg_type, dish.jain_friendly)
     if not diet_ok:
         alts = _find_safe_alternatives(db, user, target_dish=dish)
         raise GuardrailViolation(
@@ -441,12 +515,12 @@ def add_to_cart(
                 "dish_id": dish.id,
                 "dish_veg_type": dish.veg_type,
                 "dish_jain_friendly": dish.jain_friendly,
-                "user_diet": user.diet,
+                "user_diet": eff_diet,
             },
         )
 
-    # Guardrail 3: Allergen check
-    alg_ok, overlap = check_allergens_allowed(user.allergens, dish.allergens)
+    # Guardrail 3: Allergen check (profile + session overrides)
+    alg_ok, overlap = check_allergens_allowed(eff_allergens, dish.allergens)
     if not alg_ok:
         alts = _find_safe_alternatives(db, user, target_dish=dish)
         raise GuardrailViolation(
@@ -596,6 +670,7 @@ def preview_order(
     user: User,
     delivery_address: str | None = None,
     high_value_confirmed: bool = False,
+    session_id: str | None = None,
 ) -> dict[str, Any]:
     cart = view_cart(db, user)
     if not cart["items"]:
@@ -605,7 +680,9 @@ def preview_order(
             "error": "Your cart is empty. Add at least one dish before previewing an order.",
         }
 
-    # Re-verify every item against closed restaurants, diet, and allergens
+    eff_diet, eff_allergens = get_effective_safety(db, user, session_id=session_id)
+
+    # Re-verify every item against closed restaurants, effective diet, and effective allergens
     for item in cart["items"]:
         r = db.query(Restaurant).filter(Restaurant.id == item["restaurant_id"]).first()
         if not r or not r.is_open:
@@ -614,12 +691,12 @@ def preview_order(
                 f"Cannot preview order: {item['restaurant_name']} ({item['restaurant_id']}) is currently closed.",
             )
         safe, reasons = is_dish_safe(
-            user.diet, user.allergens, item["veg_type"], item["jain_friendly"], item["allergens"]
+            eff_diet, eff_allergens, item["veg_type"], item["jain_friendly"], item["allergens"]
         )
         if not safe:
             raise GuardrailViolation(
                 "SAFETY_VIOLATION",
-                f"Cannot preview order: '{item['name']}' violates your profile: {' '.join(reasons)}",
+                f"Cannot preview order: '{item['name']}' violates your safety profile: {' '.join(reasons)}",
             )
 
     address = (delivery_address or user.address).strip()
@@ -685,6 +762,7 @@ def place_order(
     high_value_confirmed: bool = False,
     payment_method: str = "UPI",
     notes: str | None = None,
+    session_id: str | None = None,
 ) -> dict[str, Any]:
     if not confirmation_id or not confirmation_id.strip():
         raise GuardrailViolation(
@@ -748,6 +826,8 @@ def place_order(
             },
         )
 
+    eff_diet, eff_allergens = get_effective_safety(db, user, session_id=session_id)
+
     # Final defense-in-depth safety checks before committing order
     for item in cart["items"]:
         r = db.query(Restaurant).filter(Restaurant.id == item["restaurant_id"]).first()
@@ -757,7 +837,7 @@ def place_order(
                 f"Cannot place order: {item['restaurant_name']} ({item['restaurant_id']}) is currently closed.",
             )
         safe, reasons = is_dish_safe(
-            user.diet, user.allergens, item["veg_type"], item["jain_friendly"], item["allergens"]
+            eff_diet, eff_allergens, item["veg_type"], item["jain_friendly"], item["allergens"]
         )
         if not safe:
             raise GuardrailViolation(

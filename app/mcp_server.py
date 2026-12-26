@@ -135,9 +135,12 @@ class ProfileOutput(_MCPBaseOutput):
 class PastOrdersOutput(_MCPBaseOutput):
     orders: list[dict[str, Any]] = Field(default_factory=list)
 
-# Per-request authenticated user id set by MCPAuthMiddleware
+# Per-request authenticated user id & optional chat session id set by MCPAuthMiddleware / Genie
 _current_user_id: contextvars.ContextVar[int | None] = contextvars.ContextVar(
     "twiggy_mcp_user_id", default=None
+)
+_current_session_id: contextvars.ContextVar[str | None] = contextvars.ContextVar(
+    "twiggy_mcp_session_id", default=None
 )
 
 mcp = MCPServer(
@@ -217,6 +220,7 @@ def search_restaurants(
                 open_only=open_only,
                 price_band=price_band,
                 limit=limit,
+                session_id=_current_session_id.get(),
             )
         )
     )
@@ -247,6 +251,7 @@ def get_menu(
                 max_spice=max_spice,
                 veg_type=veg_type,
                 jain_only=jain_only,
+                session_id=_current_session_id.get(),
             )
         )
     )
@@ -264,7 +269,13 @@ def add_to_cart(dish_id: str, quantity: int = 1) -> CartOutput:
     """
     return CartOutput.model_validate(
         _with_user(
-            lambda db, user: commerce.add_to_cart(db=db, user=user, dish_id=dish_id, quantity=quantity)
+            lambda db, user: commerce.add_to_cart(
+                db=db,
+                user=user,
+                dish_id=dish_id,
+                quantity=quantity,
+                session_id=_current_session_id.get(),
+            )
         )
     )
 
@@ -308,6 +319,7 @@ def preview_order(
                 user=user,
                 delivery_address=delivery_address,
                 high_value_confirmed=high_value_confirmed,
+                session_id=_current_session_id.get(),
             )
         )
     )
@@ -334,6 +346,7 @@ def place_order(
                 high_value_confirmed=high_value_confirmed,
                 payment_method=payment_method,
                 notes=notes,
+                session_id=_current_session_id.get(),
             )
         )
     )
@@ -515,12 +528,18 @@ def build_mcp_asgi_app() -> ASGIApp:
     return MCPAuthMiddleware(raw_app)
 
 
-def invoke_mcp_tool_for_user(user_id: int, tool_name: str, args: dict[str, Any]) -> dict[str, Any]:
-    """Execute a registered MCP tool with the given user's context (zero drift with /mcp)."""
+def invoke_mcp_tool_for_user(
+    user_id: int,
+    tool_name: str,
+    args: dict[str, Any],
+    session_id: str | None = None,
+) -> dict[str, Any]:
+    """Execute a registered MCP tool with the given user (+ optional chat session safety overrides)."""
     fn = MCP_TOOL_FUNCTIONS.get(tool_name)
     if not fn:
         return {"ok": False, "error": f"Unknown tool: {tool_name}"}
     ctx_token = _current_user_id.set(user_id)
+    sess_token = _current_session_id.set(session_id)
     try:
         res = fn(**args)
         if isinstance(res, BaseModel):
@@ -530,3 +549,4 @@ def invoke_mcp_tool_for_user(user_id: int, tool_name: str, args: dict[str, Any])
         return {"ok": False, "error_code": "INVALID_ARGS", "error": f"Invalid arguments for {tool_name}: {exc}"}
     finally:
         _current_user_id.reset(ctx_token)
+        _current_session_id.reset(sess_token)
