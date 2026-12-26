@@ -1054,7 +1054,6 @@ async def run_genie_turn(
                 }
             else:
                 result = await _run_fallback_agent(db, user, session_id, eff_diet, eff_allergens, message, history, language)
-                result["reply"] = f"{result['reply']}\n\n*(Running in basic mode)*"
 
     db.add(
         ChatMessage(

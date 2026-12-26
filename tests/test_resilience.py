@@ -65,7 +65,8 @@ async def test_bug1_gemini_failure_falls_back_with_basic_mode_note(exc):
         with SessionLocal() as db:
             u = _fresh_user(db, diet="veg", city="Bengaluru")
             res = await run_genie_turn(db, u, "something nice", session_id="mock_fb", force_fallback=False)
-            assert "running in basic mode" in res["reply"].lower()
+            assert res["model"].startswith("fallback")
+            assert "running in basic mode" not in res["reply"].lower()
             assert "Traceback" not in res["reply"]
             assert "RESOURCE_EXHAUSTED" not in res["reply"]
             assert "API_KEY_INVALID" not in res["reply"]
