@@ -1718,23 +1718,63 @@ window.runDemoScenario = async (idx) => {
   else askGenieAndGo(sc.prompt, sc.lang || "");
 };
 
-// ===================== VOICE (WISPR-STYLE AI TRANSCRIPTION + BROWSER FALLBACK) =====================
+// ===================== VOICE (AUTO-SILENCE, LIVE PREVIEW, AI TRANSCRIPTION + FALLBACK) =====================
+const VOICE_CONFIG = {
+  SILENCE_STOP_MS: 1500,        // Auto-stop after 1.5s of continuous silence once speech starts
+  NO_SPEECH_TIMEOUT_MS: 6000,   // Stop and notify if nothing heard for 6s
+  MAX_RECORD_MS: 30000,         // Safety ceiling per single utterance
+  CALIBRATION_MS: 320,          // Initial ambient noise floor calibration window
+  MONITOR_INTERVAL_MS: 80,      // Runs reliably even if tab drops rAF frames
+  SPEECH_MIN_THRESHOLD: 0.032,  // Minimum RMS to count as speech (ignores soft fans/hiss)
+  NOISE_MULTIPLIER: 2.6,        // Threshold = ambientNoise * NOISE_MULTIPLIER (no low cap)
+  CONTINUE_RATIO: 0.72,         // Lower hysteresis threshold while speaking
+  MIN_SPEECH_FRAMES: 3,         // Ignore tiny clicks/coughs (~240ms of energy)
+  MIN_AUDIO_BYTES: 400,         // Guard against empty/corrupt recordings
+};
+
+let voiceSeq = 0;
 const voiceState = {
-  recorder: null,
-  stream: null,
-  chunks: [],
-  activeRec: null,
-  inputId: null,
-  autoSend: false,
-  cancelled: false,
-  busy: false,
-  startedAt: 0,
-  timerId: null,
-  maxTimerId: null,
-  audioCtx: null,
-  rafId: null,
+  session: null,      // Active VoiceSession object (unique id, sent/cancelled/stopping guards)
   statusEl: null,
 };
+
+function _createVoiceSession(inputId, autoSend) {
+  const inp = $(inputId);
+  return {
+    id: ++voiceSeq,
+    inputId,
+    autoSend,
+    originalValue: inp ? inp.value : "",
+    phase: "listening",         // "idle" | "listening" | "processing"
+    startedAt: Date.now(),
+    lastSpeechAt: 0,
+    hasSpoken: false,
+    speechFrames: 0,
+    noiseSamples: [],
+    noiseFloor: 0.008,
+    calibrated: false,
+    stopping: false,
+    cancelled: false,
+    sent: false,
+    liveText: "",
+    previewFinal: "",
+    recorder: null,
+    stream: null,
+    chunks: [],
+    recMime: "",
+    previewRec: null,
+    fallbackRec: null,
+    audioCtx: null,
+    analyser: null,
+    timerId: null,
+    monitorId: null,
+    rafId: null,
+  };
+}
+
+function _isCurrentSession(session) {
+  return Boolean(session && voiceState.session && voiceState.session.id === session.id);
+}
 
 function _pickAudioMime() {
   if (!window.MediaRecorder || typeof MediaRecorder.isTypeSupported !== "function") return "";
@@ -1756,18 +1796,18 @@ function _mimeToExt(mime) {
   return "webm";
 }
 
-function _setMicVisual(mode) {
+function _setMicVisual(phase) {
   const micBtns = document.querySelectorAll(".mic-btn");
   micBtns.forEach((b) => {
-    b.classList.toggle("recording", mode === "recording");
-    b.classList.toggle("transcribing", mode === "transcribing");
-    b.disabled = mode === "transcribing";
-    if (mode === "recording") {
+    b.classList.toggle("recording", phase === "listening");
+    b.classList.toggle("transcribing", phase === "processing");
+    b.disabled = phase === "processing";
+    if (phase === "listening") {
       b.textContent = "⏹";
-      b.title = "Stop & search";
-    } else if (mode === "transcribing") {
+      b.title = "Listening — tap to finish early";
+    } else if (phase === "processing") {
       b.textContent = "⏳";
-      b.title = "Transcribing…";
+      b.title = "Processing…";
     } else {
       b.textContent = "🎤";
       b.title = "Voice order";
@@ -1789,25 +1829,28 @@ function _removeVoiceBar() {
   }
 }
 
-function _showVoiceBar(inputId, mode, label) {
+function _showVoiceBar(inputId, phase, label, elapsedMs = 0) {
   _removeVoiceBar();
   const inp = $(inputId);
   const anchor = inp?.closest(".hero-search-row") || inp?.closest(".chat-composer") || inp?.parentElement;
   if (!anchor || !anchor.parentElement) return;
 
+  const isListening = phase === "listening";
   const bar = document.createElement("div");
-  bar.className = `voice-status-bar is-${mode}`;
+  bar.className = `voice-status-bar ${isListening ? "is-recording" : "is-transcribing"}`;
   bar.setAttribute("role", "status");
   bar.setAttribute("aria-live", "polite");
+  bar.dataset.phase = phase;
 
-  const controls = mode === "recording"
-    ? `<span class="voice-timer" id="voiceTimer">0:00</span>
+  const timerHtml = `<span class="voice-timer" id="voiceTimer">${_formatElapsed(elapsedMs)}</span>`;
+  const controls = isListening
+    ? `${timerHtml}
        <button type="button" class="voice-chip-btn voice-chip-done" onclick="stopVoice()">Done</button>
        <button type="button" class="voice-chip-btn voice-chip-cancel" onclick="cancelVoice()" aria-label="Cancel recording">Cancel</button>`
-    : "";
+    : timerHtml;
 
   bar.innerHTML = `
-    ${mode === "recording" ? `<span class="voice-dot" aria-hidden="true"></span>` : ""}
+    ${isListening ? `<span class="voice-dot" aria-hidden="true"></span>` : ""}
     <span class="voice-eq" id="voiceEq" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
     <span>${esc(label)}</span>
     ${controls}
@@ -1825,62 +1868,88 @@ function _showVoiceBar(inputId, mode, label) {
   }
 }
 
-function _stopVoiceTimersAndAudio() {
-  if (voiceState.timerId) { clearInterval(voiceState.timerId); voiceState.timerId = null; }
-  if (voiceState.maxTimerId) { clearTimeout(voiceState.maxTimerId); voiceState.maxTimerId = null; }
-  if (voiceState.rafId) { cancelAnimationFrame(voiceState.rafId); voiceState.rafId = null; }
-  if (voiceState.audioCtx) {
-    voiceState.audioCtx.close().catch(() => {});
-    voiceState.audioCtx = null;
-  }
-  if (voiceState.stream) {
-    voiceState.stream.getTracks().forEach((t) => t.stop());
-    voiceState.stream = null;
+function _setVoicePhase(session, phase, label) {
+  if (!_isCurrentSession(session)) return;
+  session.phase = phase;
+  _setMicVisual(phase);
+  if (phase === "idle") {
+    _removeVoiceBar();
+  } else {
+    const elapsed = Date.now() - session.startedAt;
+    _showVoiceBar(session.inputId, phase, label, elapsed);
   }
 }
 
-function _startLevelMeter(stream) {
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const src = ctx.createMediaStreamSource(stream);
-    const analyser = ctx.createAnalyser();
-    analyser.fftSize = 64;
-    src.connect(analyser);
-    voiceState.audioCtx = ctx;
-    const data = new Uint8Array(analyser.frequencyBinCount);
+function _startTimerTick(session) {
+  if (session.timerId) clearInterval(session.timerId);
+  session.timerId = setInterval(() => {
+    if (!_isCurrentSession(session)) return;
+    const t = $("voiceTimer");
+    if (t) t.textContent = _formatElapsed(Date.now() - session.startedAt);
+  }, 200);
+}
 
-    const tick = () => {
-      const eq = $("voiceEq");
-      if (!eq) return;
-      analyser.getByteFrequencyData(data);
-      const bars = eq.querySelectorAll("span");
-      const idxs = [1, 3, 5, 7];
-      bars.forEach((b, i) => {
-        const v = (data[idxs[i]] || 0) / 255;
-        b.style.height = `${Math.round(5 + v * 13)}px`;
-      });
-      voiceState.rafId = requestAnimationFrame(tick);
-    };
-    tick();
-  } catch (_) {
-    // Non-fatal: recording still works without the visualizer
+function _cleanupSessionMedia(session) {
+  if (!session) return;
+  if (session.timerId) { clearInterval(session.timerId); session.timerId = null; }
+  if (session.monitorId) { clearInterval(session.monitorId); session.monitorId = null; }
+  if (session.rafId) { cancelAnimationFrame(session.rafId); session.rafId = null; }
+  if (session.previewRec) {
+    try { session.previewRec.abort(); } catch (_) {}
+    session.previewRec = null;
+  }
+  if (session.audioCtx) {
+    session.audioCtx.close().catch(() => {});
+    session.audioCtx = null;
+  }
+  session.analyser = null;
+  if (session.stream) {
+    session.stream.getTracks().forEach((t) => t.stop());
+    session.stream = null;
   }
 }
 
-function _applyVoiceTranscript(transcript, inputId, autoSend) {
+function _endSessionToIdle(session) {
+  _cleanupSessionMedia(session);
+  if (_isCurrentSession(session)) {
+    voiceState.session = null;
+    _setMicVisual("idle");
+    _removeVoiceBar();
+  }
+}
+
+function _explainMicError(err) {
+  const name = err?.name || "";
+  if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+    return "Microphone access denied. Click the lock/mic icon in your browser address bar and allow mic access.";
+  }
+  if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+    return "No microphone found. Please connect a mic and try again.";
+  }
+  if (name === "NotReadableError" || name === "TrackStartError") {
+    return "Microphone is busy in another app. Close it and try again.";
+  }
+  if (name === "TypeError" || name === "SecurityError") {
+    return "This browser or connection does not allow microphone access.";
+  }
+  return "Could not start the microphone. Please check your browser settings.";
+}
+
+function _sendVoiceOnce(session, transcript) {
+  if (!_isCurrentSession(session) || session.cancelled || session.sent) return;
   const clean = String(transcript || "").trim();
   if (!clean) {
-    toast("Didn't catch that — try speaking a little closer to the mic.", "err");
+    toast("I didn't hear anything", "err");
     return;
   }
-  const inp = $(inputId);
+  session.sent = true;
+  const inp = $(session.inputId);
   if (inp) inp.value = clean;
   toast(`Heard: "${clean.length > 52 ? clean.slice(0, 52) + "…" : clean}"`);
-  if (!autoSend) return;
 
-  if (inputId === "chatInput" && state.route === "chat" && state.token) {
+  if (!session.autoSend) return;
+  // Exact same paths as typed input — keeps confirmation & safety guardrails intact.
+  if (session.inputId === "chatInput" && state.route === "chat" && state.token) {
     if (inp) inp.value = "";
     sendChat(clean);
   } else {
@@ -1888,169 +1957,404 @@ function _applyVoiceTranscript(transcript, inputId, autoSend) {
   }
 }
 
-function _explainMicError(err) {
-  const name = err?.name || "";
-  if (name === "NotAllowedError" || name === "PermissionDeniedError") {
-    return "Microphone blocked. Click the lock/mic icon in your browser address bar and allow mic access.";
+function _computeRms(analyser, buf) {
+  analyser.getByteTimeDomainData(buf);
+  let sumSq = 0;
+  for (let i = 0; i < buf.length; i++) {
+    const v = (buf[i] - 128) / 128;
+    sumSq += v * v;
   }
-  if (name === "NotFoundError" || name === "DevicesNotFoundError") {
-    return "No microphone found on this device.";
-  }
-  if (name === "NotReadableError" || name === "TrackStartError") {
-    return "Microphone is busy in another app. Close it and try again.";
-  }
-  return "Could not access microphone. Please check your browser mic permission.";
+  return Math.sqrt(sumSq / buf.length);
 }
 
-function _startBrowserSpeechFallback(inputId, autoSend) {
+function _updateVisualizer(session, analyser, freqBuf) {
+  const eq = $("voiceEq");
+  if (!eq || !analyser) return;
+  analyser.getByteFrequencyData(freqBuf);
+  const bars = eq.querySelectorAll("span");
+  const idxs = [2, 6, 12, 20];
+  bars.forEach((b, i) => {
+    const v = (freqBuf[idxs[i]] || 0) / 255;
+    b.style.height = `${Math.round(5 + v * 13)}px`;
+  });
+}
+
+function _startAudioAnalysisAndSilenceDetection(session, stream) {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) {
+      // No Web Audio: still enforce the 6s no-speech & max-record safety timeouts
+      session.monitorId = setInterval(() => {
+        if (!_isCurrentSession(session) || session.stopping || session.cancelled) return;
+        const elapsed = Date.now() - session.startedAt;
+        if (!session.hasSpoken && elapsed >= VOICE_CONFIG.NO_SPEECH_TIMEOUT_MS) {
+          _abortNoSpeech(session);
+        } else if (session.hasSpoken && Date.now() - session.lastSpeechAt >= VOICE_CONFIG.SILENCE_STOP_MS) {
+          _finishVoice(session);
+        } else if (elapsed >= VOICE_CONFIG.MAX_RECORD_MS) {
+          _finishVoice(session);
+        }
+      }, VOICE_CONFIG.MONITOR_INTERVAL_MS);
+      return;
+    }
+
+    const ctx = new AudioCtx();
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    const src = ctx.createMediaStreamSource(stream);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 512;
+    src.connect(analyser);
+    session.audioCtx = ctx;
+    session.analyser = analyser;
+
+    const timeBuf = new Uint8Array(analyser.fftSize);
+    const freqBuf = new Uint8Array(analyser.frequencyBinCount);
+
+    session.monitorId = setInterval(() => {
+      if (!_isCurrentSession(session) || session.stopping || session.cancelled) return;
+      const now = Date.now();
+      const elapsed = now - session.startedAt;
+      const rms = _computeRms(analyser, timeBuf);
+
+      // Estimate ambient noise floor during the first ~320ms (ignoring initial zeroed wake-up buffers)
+      // before arming RMS speech detection, so constant noise/fans/tones never false-trigger.
+      if (!session.calibrated) {
+        if (rms > 0.0005) session.noiseSamples.push(rms);
+        if (elapsed >= VOICE_CONFIG.CALIBRATION_MS) {
+          if (session.noiseSamples.length >= 2) {
+            const sorted = session.noiseSamples.slice().sort((a, b) => a - b);
+            const idx = Math.floor(sorted.length * 0.25);
+            session.noiseFloor = sorted[idx] || 0.008;
+          } else {
+            session.noiseFloor = 0.008;
+          }
+          session.calibrated = true;
+        }
+        return;
+      }
+
+      const startThresh = Math.max(
+        VOICE_CONFIG.SPEECH_MIN_THRESHOLD,
+        session.noiseFloor * VOICE_CONFIG.NOISE_MULTIPLIER
+      );
+      const continueThresh = startThresh * VOICE_CONFIG.CONTINUE_RATIO;
+      const activeThresh = session.hasSpoken ? continueThresh : startThresh;
+
+      if (rms >= activeThresh) {
+        session.speechFrames += 1;
+        if (session.hasSpoken || session.speechFrames >= VOICE_CONFIG.MIN_SPEECH_FRAMES) {
+          session.hasSpoken = true;
+          session.lastSpeechAt = now;
+        }
+      } else if (!session.hasSpoken) {
+        // Decay stray click frames before speech actually begins
+        session.speechFrames = Math.max(0, session.speechFrames - 1);
+      }
+
+      if (!session.hasSpoken && elapsed >= VOICE_CONFIG.NO_SPEECH_TIMEOUT_MS) {
+        _abortNoSpeech(session);
+        return;
+      }
+      if (session.hasSpoken && (now - session.lastSpeechAt) >= VOICE_CONFIG.SILENCE_STOP_MS) {
+        _finishVoice(session);
+        return;
+      }
+      if (elapsed >= VOICE_CONFIG.MAX_RECORD_MS) {
+        _finishVoice(session);
+      }
+    }, VOICE_CONFIG.MONITOR_INTERVAL_MS);
+
+    const drawLoop = () => {
+      if (!_isCurrentSession(session) || session.phase !== "listening" || !session.analyser) return;
+      _updateVisualizer(session, session.analyser, freqBuf);
+      session.rafId = requestAnimationFrame(drawLoop);
+    };
+    drawLoop();
+  } catch (_) {
+    // Non-fatal: MediaRecorder still records with Done/Cancel & max timer
+    session.monitorId = setInterval(() => {
+      if (!_isCurrentSession(session) || session.stopping || session.cancelled) return;
+      if (Date.now() - session.startedAt >= VOICE_CONFIG.MAX_RECORD_MS) _finishVoice(session);
+    }, 250);
+  }
+}
+
+function _startLivePreview(session) {
+  // Best-effort live text preview in the input box while MediaRecorder captures high-quality audio.
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) {
-    _setMicVisual("idle");
-    _removeVoiceBar();
-    toast("Voice input isn't supported in this browser.", "err");
+  if (!SR) return;
+  try {
+    const rec = new SR();
+    rec.lang = state.language === "hinglish" ? "hi-IN" : "en-IN";
+    rec.interimResults = true;
+    rec.continuous = true;
+    rec.maxAlternatives = 1;
+
+    rec.onresult = (e) => {
+      if (!_isCurrentSession(session) || session.cancelled || session.stopping) return;
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const piece = e.results[i][0].transcript;
+        if (e.results[i].isFinal) session.previewFinal += piece + " ";
+        else interim += piece;
+      }
+      const combined = (session.previewFinal + interim).trim();
+      if (combined) {
+        session.liveText = combined;
+        session.hasSpoken = true;
+        session.lastSpeechAt = Date.now();
+        const inp = $(session.inputId);
+        if (inp) inp.value = combined;
+      }
+    };
+    // Silently ignore preview recognizer errors so MediaRecorder stays uninterrupted
+    rec.onerror = () => {};
+    rec.onend = () => {
+      if (session.previewRec === rec) session.previewRec = null;
+    };
+    session.previewRec = rec;
+    rec.start();
+  } catch (_) {
+    session.previewRec = null;
+  }
+}
+
+function _abortNoSpeech(session) {
+  if (!_isCurrentSession(session) || session.stopping || session.cancelled) return;
+  session.cancelled = true;
+  session.stopping = true;
+  const inp = $(session.inputId);
+  if (inp && !session.liveText) inp.value = session.originalValue;
+
+  const hadRecorder = session.recorder && session.recorder.state === "recording";
+  const hadFallback = Boolean(session.fallbackRec);
+  _cleanupSessionMedia(session);
+  if (hadRecorder) {
+    try { session.recorder.stop(); } catch (_) {}
+  }
+  if (hadFallback) {
+    try { session.fallbackRec.abort(); } catch (_) {}
+  }
+  _endSessionToIdle(session);
+  toast("I didn't hear anything", "err");
+}
+
+function _finishVoice(session) {
+  if (!_isCurrentSession(session) || session.stopping || session.cancelled) return;
+  session.stopping = true;
+
+  if (session.previewRec) {
+    try { session.previewRec.abort(); } catch (_) {}
+    session.previewRec = null;
+  }
+  if (session.recorder && session.recorder.state === "recording") {
+    try { session.recorder.stop(); } catch (_) { _endSessionToIdle(session); }
     return;
   }
+  if (session.fallbackRec) {
+    try { session.fallbackRec.stop(); } catch (_) { _endSessionToIdle(session); }
+    return;
+  }
+  _endSessionToIdle(session);
+}
+
+function _startBrowserSpeechFallback(session) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    _endSessionToIdle(session);
+    toast("Voice input isn't supported in this browser. Try Chrome, Edge, or Safari.", "err");
+    return;
+  }
+
   const rec = new SR();
   rec.lang = state.language === "hinglish" ? "hi-IN" : "en-IN";
   rec.interimResults = true;
+  rec.continuous = true;
   rec.maxAlternatives = 1;
-  let finalText = "";
 
-  voiceState.activeRec = rec;
-  voiceState.cancelled = false;
-  _setMicVisual("recording");
-  _showVoiceBar(inputId, "recording", "Listening (browser mic)…");
-  voiceState.startedAt = Date.now();
-  voiceState.timerId = setInterval(() => {
-    const t = $("voiceTimer");
-    if (t) t.textContent = _formatElapsed(Date.now() - voiceState.startedAt);
-  }, 250);
+  session.fallbackRec = rec;
+  session.startedAt = Date.now();
+  _setVoicePhase(session, "listening", "Listening");
+  _startTimerTick(session);
+
+  // Silence timer + 6s no-speech timer driven by actual interim/final results
+  session.monitorId = setInterval(() => {
+    if (!_isCurrentSession(session) || session.stopping || session.cancelled) return;
+    const now = Date.now();
+    const elapsed = now - session.startedAt;
+    if (!session.hasSpoken && elapsed >= VOICE_CONFIG.NO_SPEECH_TIMEOUT_MS) {
+      _abortNoSpeech(session);
+    } else if (session.hasSpoken && (now - session.lastSpeechAt) >= VOICE_CONFIG.SILENCE_STOP_MS) {
+      _finishVoice(session);
+    } else if (elapsed >= VOICE_CONFIG.MAX_RECORD_MS) {
+      _finishVoice(session);
+    }
+  }, VOICE_CONFIG.MONITOR_INTERVAL_MS);
 
   rec.onresult = (e) => {
+    if (!_isCurrentSession(session) || session.cancelled) return;
     let interim = "";
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const piece = e.results[i][0].transcript;
-      if (e.results[i].isFinal) finalText += piece + " ";
+      if (e.results[i].isFinal) session.previewFinal += piece + " ";
       else interim += piece;
     }
-    const inp = $(inputId);
-    if (inp) inp.value = (finalText + interim).trim();
+    const combined = (session.previewFinal + interim).trim();
+    if (combined) {
+      session.liveText = combined;
+      session.hasSpoken = true;
+      session.lastSpeechAt = Date.now();
+      const inp = $(session.inputId);
+      if (inp) inp.value = combined;
+    }
   };
   rec.onerror = (e) => {
+    if (!_isCurrentSession(session) || session.cancelled) return;
     const code = e?.error || "";
     if (code === "aborted") return;
     if (code === "not-allowed" || code === "service-not-allowed") {
-      toast("Microphone blocked. Allow mic access in your browser address bar.", "err");
+      session.cancelled = true;
+      toast("Microphone access denied. Allow mic access in your browser address bar.", "err");
     } else if (code === "no-speech") {
-      toast("No speech heard — try again.", "err");
+      if (!session.hasSpoken) {
+        session.cancelled = true;
+        toast("I didn't hear anything", "err");
+      }
     } else if (code === "audio-capture") {
+      session.cancelled = true;
       toast("No microphone found on this device.", "err");
     } else if (code === "network") {
-      toast("Browser speech service is unreachable. Try again in a moment.", "err");
+      session.cancelled = true;
+      toast("Network error while listening. Please check your connection and try again.", "err");
     } else {
+      session.cancelled = true;
       toast("Voice capture failed — please try again.", "err");
     }
   };
   rec.onend = () => {
-    _stopVoiceTimersAndAudio();
-    _setMicVisual("idle");
-    _removeVoiceBar();
-    const cancelled = voiceState.cancelled;
-    voiceState.activeRec = null;
-    if (!cancelled && finalText.trim()) {
-      _applyVoiceTranscript(finalText.trim(), inputId, autoSend);
+    if (!_isCurrentSession(session)) return;
+    session.fallbackRec = null;
+    if (session.cancelled) {
+      _endSessionToIdle(session);
+      return;
     }
+    const text = session.liveText.trim();
+    if (!text) {
+      _endSessionToIdle(session);
+      toast("I didn't hear anything", "err");
+      return;
+    }
+    _sendVoiceOnce(session, text);
+    _endSessionToIdle(session);
   };
+
   try {
     rec.start();
   } catch (err) {
-    _stopVoiceTimersAndAudio();
-    _setMicVisual("idle");
-    _removeVoiceBar();
-    voiceState.activeRec = null;
+    _endSessionToIdle(session);
     toast(_explainMicError(err), "err");
   }
 }
 
-async function _uploadAndTranscribe(blob, mime, inputId, autoSend) {
-  _setMicVisual("transcribing");
-  _showVoiceBar(inputId, "transcribing", "Transcribing with AI…");
-  voiceState.busy = true;
+async function _uploadAndTranscribe(session, blob, mime) {
+  if (!_isCurrentSession(session) || session.cancelled || session.sent) return;
+  _setVoicePhase(session, "processing", "Processing");
+  _startTimerTick(session);
+
   try {
     const form = new FormData();
     form.append("audio", blob, `voice.${_mimeToExt(mime)}`);
     form.append("language", state.language || "auto");
     const res = await fetch("/api/voice/transcribe", { method: "POST", body: form });
+    if (!_isCurrentSession(session) || session.cancelled || session.sent) return;
+
     const data = await res.json().catch(() => ({}));
     if (res.ok && data.ok) {
-      _applyVoiceTranscript(data.transcript, inputId, autoSend);
+      const text = String(data.transcript || "").trim() || session.liveText.trim();
+      _sendVoiceOnce(session, text);
+      _endSessionToIdle(session);
+      return;
+    }
+
+    // If server couldn't transcribe (e.g. quota / offline), use our live text if we already heard words!
+    if (session.liveText.trim()) {
+      _sendVoiceOnce(session, session.liveText.trim());
+      _endSessionToIdle(session);
       return;
     }
     if (data.fallback_to_browser && (window.SpeechRecognition || window.webkitSpeechRecognition)) {
       toast(data.error || "Switching to browser mic…");
-      _startBrowserSpeechFallback(inputId, autoSend);
+      session.stopping = false;
+      session.hasSpoken = false;
+      session.speechFrames = 0;
+      _startBrowserSpeechFallback(session);
       return;
     }
-    toast(data.error || "Could not transcribe voice right now. Please try typing.", "err");
+    _endSessionToIdle(session);
+    toast(data.error || "Could not process voice right now. Please try again.", "err");
   } catch (_) {
-    if (window.SpeechRecognition || window.webkitSpeechRecognition) {
-      toast("Switching to browser mic…");
-      _startBrowserSpeechFallback(inputId, autoSend);
+    if (!_isCurrentSession(session) || session.cancelled || session.sent) return;
+    if (session.liveText.trim()) {
+      _sendVoiceOnce(session, session.liveText.trim());
+      _endSessionToIdle(session);
       return;
     }
-    toast("Network issue during transcription. Please try again.", "err");
-  } finally {
-    voiceState.busy = false;
-    if (!voiceState.activeRec) {
-      _setMicVisual("idle");
-      _removeVoiceBar();
-    }
+    _endSessionToIdle(session);
+    toast("Network error while processing your voice. Check your connection and try again.", "err");
   }
 }
 
 window.stopVoice = () => {
-  if (voiceState.recorder && voiceState.recorder.state === "recording") {
-    voiceState.cancelled = false;
-    voiceState.recorder.stop();
-    return;
-  }
-  if (voiceState.activeRec) {
-    voiceState.cancelled = false;
-    voiceState.activeRec.stop();
-  }
+  const session = voiceState.session;
+  if (!session || session.phase !== "listening") return;
+  _finishVoice(session);
 };
 
 window.cancelVoice = () => {
-  voiceState.cancelled = true;
-  if (voiceState.recorder && voiceState.recorder.state === "recording") {
-    voiceState.recorder.stop();
-  } else if (voiceState.activeRec) {
-    voiceState.activeRec.abort();
-  } else {
-    _stopVoiceTimersAndAudio();
-    _setMicVisual("idle");
-    _removeVoiceBar();
+  const session = voiceState.session;
+  if (!session) return;
+  session.cancelled = true;
+  session.stopping = true;
+  session.sent = true;
+
+  const inp = $(session.inputId);
+  if (inp) inp.value = session.originalValue;
+
+  const rec = session.recorder;
+  const fRec = session.fallbackRec;
+  _cleanupSessionMedia(session);
+  if (rec && rec.state === "recording") {
+    try { rec.stop(); } catch (_) {}
   }
+  if (fRec) {
+    try { fRec.abort(); } catch (_) {}
+  }
+  _endSessionToIdle(session);
 };
 
 window.startVoice = async (inputId, autoSend = false) => {
-  if (voiceState.busy) return;
-  if ((voiceState.recorder && voiceState.recorder.state === "recording") || voiceState.activeRec) {
+  const current = voiceState.session;
+  if (current) {
+    if (current.phase === "processing") return;
     window.stopVoice();
     return;
   }
 
-  voiceState.inputId = inputId;
-  voiceState.autoSend = autoSend;
-  voiceState.cancelled = false;
-
   if (!window.isSecureContext && !["localhost", "127.0.0.1"].includes(location.hostname)) {
-    toast("Browsers require HTTPS or localhost for microphone access.", "err");
+    toast("Microphone access requires HTTPS or localhost.", "err");
     return;
   }
 
+  const session = _createVoiceSession(inputId, autoSend);
+  voiceState.session = session;
+
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
-    _startBrowserSpeechFallback(inputId, autoSend);
+    if (window.SpeechRecognition || window.webkitSpeechRecognition) {
+      _startBrowserSpeechFallback(session);
+    } else {
+      _endSessionToIdle(session);
+      toast("Voice input isn't supported in this browser. Try Chrome, Edge, or Safari.", "err");
+    }
     return;
   }
 
@@ -2064,7 +2368,14 @@ window.startVoice = async (inputId, autoSend = false) => {
       },
     });
   } catch (err) {
+    _endSessionToIdle(session);
     toast(_explainMicError(err), "err");
+    return;
+  }
+
+  // Guard against user pressing Cancel/Escape while permission prompt was open
+  if (!_isCurrentSession(session) || session.cancelled) {
+    stream.getTracks().forEach((t) => t.stop());
     return;
   }
 
@@ -2077,66 +2388,60 @@ window.startVoice = async (inputId, autoSend = false) => {
       recorder = new MediaRecorder(stream);
     } catch (err) {
       stream.getTracks().forEach((t) => t.stop());
-      _startBrowserSpeechFallback(inputId, autoSend);
+      _startBrowserSpeechFallback(session);
       return;
     }
   }
 
-  voiceState.stream = stream;
-  voiceState.recorder = recorder;
-  voiceState.chunks = [];
+  session.stream = stream;
+  session.recorder = recorder;
+  session.recMime = recorder.mimeType || mime || "audio/webm";
+  session.chunks = [];
 
   recorder.ondataavailable = (ev) => {
-    if (ev.data && ev.data.size > 0) voiceState.chunks.push(ev.data);
+    if (ev.data && ev.data.size > 0) session.chunks.push(ev.data);
   };
   recorder.onerror = () => {
-    _stopVoiceTimersAndAudio();
-    _setMicVisual("idle");
-    _removeVoiceBar();
-    voiceState.recorder = null;
+    if (!_isCurrentSession(session)) return;
+    _endSessionToIdle(session);
     toast("Recording failed — please try again.", "err");
   };
   recorder.onstop = async () => {
-    const recMime = recorder.mimeType || mime || "audio/webm";
-    const wasCancelled = voiceState.cancelled;
-    const chunks = voiceState.chunks.slice();
-    voiceState.chunks = [];
-    voiceState.recorder = null;
-    _stopVoiceTimersAndAudio();
+    if (!_isCurrentSession(session)) return;
+    const recMime = session.recMime || "audio/webm";
+    const chunks = session.chunks.slice();
+    session.chunks = [];
+    session.recorder = null;
+    _cleanupSessionMedia(session);
 
-    if (wasCancelled) {
-      _setMicVisual("idle");
-      _removeVoiceBar();
+    if (session.cancelled || session.sent) {
+      _endSessionToIdle(session);
       return;
     }
     const blob = new Blob(chunks, { type: recMime });
-    if (blob.size < 400) {
-      _setMicVisual("idle");
-      _removeVoiceBar();
-      toast("Too short — hold on and speak your order clearly.", "err");
+    if (blob.size < VOICE_CONFIG.MIN_AUDIO_BYTES) {
+      if (session.liveText.trim()) {
+        _sendVoiceOnce(session, session.liveText.trim());
+        _endSessionToIdle(session);
+      } else {
+        _endSessionToIdle(session);
+        toast("I didn't hear anything", "err");
+      }
       return;
     }
-    await _uploadAndTranscribe(blob, recMime, inputId, autoSend);
+    await _uploadAndTranscribe(session, blob, recMime);
   };
 
+  session.startedAt = Date.now();
   recorder.start(250);
-  _setMicVisual("recording");
-  _showVoiceBar(inputId, "recording", "Listening… speak your order");
-  _startLevelMeter(stream);
-  voiceState.startedAt = Date.now();
-  voiceState.timerId = setInterval(() => {
-    const t = $("voiceTimer");
-    if (t) t.textContent = _formatElapsed(Date.now() - voiceState.startedAt);
-  }, 250);
-  voiceState.maxTimerId = setTimeout(() => {
-    if (voiceState.recorder && voiceState.recorder.state === "recording") {
-      voiceState.recorder.stop();
-    }
-  }, 25000);
+  _setVoicePhase(session, "listening", "Listening");
+  _startTimerTick(session);
+  _startAudioAnalysisAndSilenceDetection(session, stream);
+  _startLivePreview(session);
 };
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && (voiceState.recorder || voiceState.activeRec)) {
+  if (e.key === "Escape" && voiceState.session && voiceState.session.phase === "listening") {
     window.cancelVoice();
   }
 });
