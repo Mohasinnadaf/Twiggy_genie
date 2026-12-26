@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import auth, chat, commerce, group
+from app.api import auth, chat, commerce, group, voice
 from app.config import get_settings
 from app.database import SessionLocal, init_db
 from app.mcp_server import build_mcp_asgi_app, mcp
@@ -62,6 +62,7 @@ app.include_router(auth.router)
 app.include_router(commerce.router)
 app.include_router(group.router)
 app.include_router(chat.router)
+app.include_router(voice.router)
 
 # Mount Remote Streamable HTTP MCP Server at /mcp (with per-user Bearer auth)
 app.mount("/mcp", build_mcp_asgi_app())

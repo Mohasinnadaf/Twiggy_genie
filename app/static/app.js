@@ -1718,37 +1718,428 @@ window.runDemoScenario = async (idx) => {
   else askGenieAndGo(sc.prompt, sc.lang || "");
 };
 
-// ===================== VOICE (WEB SPEECH API) =====================
-let activeRec = null;
-window.startVoice = (inputId, autoSend = false) => {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) {
-    toast("Voice recognition isn't supported in this browser.", "err");
+// ===================== VOICE (WISPR-STYLE AI TRANSCRIPTION + BROWSER FALLBACK) =====================
+const voiceState = {
+  recorder: null,
+  stream: null,
+  chunks: [],
+  activeRec: null,
+  inputId: null,
+  autoSend: false,
+  cancelled: false,
+  busy: false,
+  startedAt: 0,
+  timerId: null,
+  maxTimerId: null,
+  audioCtx: null,
+  rafId: null,
+  statusEl: null,
+};
+
+function _pickAudioMime() {
+  if (!window.MediaRecorder || typeof MediaRecorder.isTypeSupported !== "function") return "";
+  const candidates = [
+    "audio/webm;codecs=opus",
+    "audio/webm",
+    "audio/ogg;codecs=opus",
+    "audio/ogg",
+    "audio/mp4",
+  ];
+  return candidates.find((t) => MediaRecorder.isTypeSupported(t)) || "";
+}
+
+function _mimeToExt(mime) {
+  const m = String(mime || "").toLowerCase();
+  if (m.includes("ogg")) return "ogg";
+  if (m.includes("mp4") || m.includes("m4a")) return "mp4";
+  if (m.includes("wav")) return "wav";
+  return "webm";
+}
+
+function _setMicVisual(mode) {
+  const micBtns = document.querySelectorAll(".mic-btn");
+  micBtns.forEach((b) => {
+    b.classList.toggle("recording", mode === "recording");
+    b.classList.toggle("transcribing", mode === "transcribing");
+    b.disabled = mode === "transcribing";
+    if (mode === "recording") {
+      b.textContent = "⏹";
+      b.title = "Stop & search";
+    } else if (mode === "transcribing") {
+      b.textContent = "⏳";
+      b.title = "Transcribing…";
+    } else {
+      b.textContent = "🎤";
+      b.title = "Voice order";
+    }
+  });
+}
+
+function _formatElapsed(ms) {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const m = Math.floor(totalSec / 60);
+  const s = String(totalSec % 60).padStart(2, "0");
+  return `${m}:${s}`;
+}
+
+function _removeVoiceBar() {
+  if (voiceState.statusEl) {
+    voiceState.statusEl.remove();
+    voiceState.statusEl = null;
+  }
+}
+
+function _showVoiceBar(inputId, mode, label) {
+  _removeVoiceBar();
+  const inp = $(inputId);
+  const anchor = inp?.closest(".hero-search-row") || inp?.closest(".chat-composer") || inp?.parentElement;
+  if (!anchor || !anchor.parentElement) return;
+
+  const bar = document.createElement("div");
+  bar.className = `voice-status-bar is-${mode}`;
+  bar.setAttribute("role", "status");
+  bar.setAttribute("aria-live", "polite");
+
+  const controls = mode === "recording"
+    ? `<span class="voice-timer" id="voiceTimer">0:00</span>
+       <button type="button" class="voice-chip-btn voice-chip-done" onclick="stopVoice()">Done</button>
+       <button type="button" class="voice-chip-btn voice-chip-cancel" onclick="cancelVoice()" aria-label="Cancel recording">Cancel</button>`
+    : "";
+
+  bar.innerHTML = `
+    ${mode === "recording" ? `<span class="voice-dot" aria-hidden="true"></span>` : ""}
+    <span class="voice-eq" id="voiceEq" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+    <span>${esc(label)}</span>
+    ${controls}
+  `;
+
+  if (anchor.classList.contains("hero-search-row")) {
+    const wrap = document.createElement("div");
+    wrap.style.textAlign = "center";
+    wrap.appendChild(bar);
+    anchor.insertAdjacentElement("afterend", wrap);
+    voiceState.statusEl = wrap;
+  } else {
+    anchor.insertAdjacentElement("afterend", bar);
+    voiceState.statusEl = bar;
+  }
+}
+
+function _stopVoiceTimersAndAudio() {
+  if (voiceState.timerId) { clearInterval(voiceState.timerId); voiceState.timerId = null; }
+  if (voiceState.maxTimerId) { clearTimeout(voiceState.maxTimerId); voiceState.maxTimerId = null; }
+  if (voiceState.rafId) { cancelAnimationFrame(voiceState.rafId); voiceState.rafId = null; }
+  if (voiceState.audioCtx) {
+    voiceState.audioCtx.close().catch(() => {});
+    voiceState.audioCtx = null;
+  }
+  if (voiceState.stream) {
+    voiceState.stream.getTracks().forEach((t) => t.stop());
+    voiceState.stream = null;
+  }
+}
+
+function _startLevelMeter(stream) {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const src = ctx.createMediaStreamSource(stream);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 64;
+    src.connect(analyser);
+    voiceState.audioCtx = ctx;
+    const data = new Uint8Array(analyser.frequencyBinCount);
+
+    const tick = () => {
+      const eq = $("voiceEq");
+      if (!eq) return;
+      analyser.getByteFrequencyData(data);
+      const bars = eq.querySelectorAll("span");
+      const idxs = [1, 3, 5, 7];
+      bars.forEach((b, i) => {
+        const v = (data[idxs[i]] || 0) / 255;
+        b.style.height = `${Math.round(5 + v * 13)}px`;
+      });
+      voiceState.rafId = requestAnimationFrame(tick);
+    };
+    tick();
+  } catch (_) {
+    // Non-fatal: recording still works without the visualizer
+  }
+}
+
+function _applyVoiceTranscript(transcript, inputId, autoSend) {
+  const clean = String(transcript || "").trim();
+  if (!clean) {
+    toast("Didn't catch that — try speaking a little closer to the mic.", "err");
     return;
   }
-  if (activeRec) {
-    activeRec.stop();
-    activeRec = null;
+  const inp = $(inputId);
+  if (inp) inp.value = clean;
+  toast(`Heard: "${clean.length > 52 ? clean.slice(0, 52) + "…" : clean}"`);
+  if (!autoSend) return;
+
+  if (inputId === "chatInput" && state.route === "chat" && state.token) {
+    if (inp) inp.value = "";
+    sendChat(clean);
+  } else {
+    askGenieAndGo(clean);
+  }
+}
+
+function _explainMicError(err) {
+  const name = err?.name || "";
+  if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+    return "Microphone blocked. Click the lock/mic icon in your browser address bar and allow mic access.";
+  }
+  if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+    return "No microphone found on this device.";
+  }
+  if (name === "NotReadableError" || name === "TrackStartError") {
+    return "Microphone is busy in another app. Close it and try again.";
+  }
+  return "Could not access microphone. Please check your browser mic permission.";
+}
+
+function _startBrowserSpeechFallback(inputId, autoSend) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    _setMicVisual("idle");
+    _removeVoiceBar();
+    toast("Voice input isn't supported in this browser.", "err");
     return;
   }
   const rec = new SR();
-  rec.lang = "en-IN";
-  rec.interimResults = false;
-  const micBtns = document.querySelectorAll(".mic-btn");
-  rec.onstart = () => micBtns.forEach((b) => b.classList.add("recording"));
-  rec.onend = () => {
-    micBtns.forEach((b) => b.classList.remove("recording"));
-    activeRec = null;
-  };
+  rec.lang = state.language === "hinglish" ? "hi-IN" : "en-IN";
+  rec.interimResults = true;
+  rec.maxAlternatives = 1;
+  let finalText = "";
+
+  voiceState.activeRec = rec;
+  voiceState.cancelled = false;
+  _setMicVisual("recording");
+  _showVoiceBar(inputId, "recording", "Listening (browser mic)…");
+  voiceState.startedAt = Date.now();
+  voiceState.timerId = setInterval(() => {
+    const t = $("voiceTimer");
+    if (t) t.textContent = _formatElapsed(Date.now() - voiceState.startedAt);
+  }, 250);
+
   rec.onresult = (e) => {
-    const transcript = e.results[0][0].transcript;
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const piece = e.results[i][0].transcript;
+      if (e.results[i].isFinal) finalText += piece + " ";
+      else interim += piece;
+    }
     const inp = $(inputId);
-    if (inp) inp.value = transcript;
-    if (autoSend) askGenieAndGo(transcript);
+    if (inp) inp.value = (finalText + interim).trim();
   };
-  activeRec = rec;
-  rec.start();
+  rec.onerror = (e) => {
+    const code = e?.error || "";
+    if (code === "aborted") return;
+    if (code === "not-allowed" || code === "service-not-allowed") {
+      toast("Microphone blocked. Allow mic access in your browser address bar.", "err");
+    } else if (code === "no-speech") {
+      toast("No speech heard — try again.", "err");
+    } else if (code === "audio-capture") {
+      toast("No microphone found on this device.", "err");
+    } else if (code === "network") {
+      toast("Browser speech service is unreachable. Try again in a moment.", "err");
+    } else {
+      toast("Voice capture failed — please try again.", "err");
+    }
+  };
+  rec.onend = () => {
+    _stopVoiceTimersAndAudio();
+    _setMicVisual("idle");
+    _removeVoiceBar();
+    const cancelled = voiceState.cancelled;
+    voiceState.activeRec = null;
+    if (!cancelled && finalText.trim()) {
+      _applyVoiceTranscript(finalText.trim(), inputId, autoSend);
+    }
+  };
+  try {
+    rec.start();
+  } catch (err) {
+    _stopVoiceTimersAndAudio();
+    _setMicVisual("idle");
+    _removeVoiceBar();
+    voiceState.activeRec = null;
+    toast(_explainMicError(err), "err");
+  }
+}
+
+async function _uploadAndTranscribe(blob, mime, inputId, autoSend) {
+  _setMicVisual("transcribing");
+  _showVoiceBar(inputId, "transcribing", "Transcribing with AI…");
+  voiceState.busy = true;
+  try {
+    const form = new FormData();
+    form.append("audio", blob, `voice.${_mimeToExt(mime)}`);
+    form.append("language", state.language || "auto");
+    const res = await fetch("/api/voice/transcribe", { method: "POST", body: form });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.ok) {
+      _applyVoiceTranscript(data.transcript, inputId, autoSend);
+      return;
+    }
+    if (data.fallback_to_browser && (window.SpeechRecognition || window.webkitSpeechRecognition)) {
+      toast(data.error || "Switching to browser mic…");
+      _startBrowserSpeechFallback(inputId, autoSend);
+      return;
+    }
+    toast(data.error || "Could not transcribe voice right now. Please try typing.", "err");
+  } catch (_) {
+    if (window.SpeechRecognition || window.webkitSpeechRecognition) {
+      toast("Switching to browser mic…");
+      _startBrowserSpeechFallback(inputId, autoSend);
+      return;
+    }
+    toast("Network issue during transcription. Please try again.", "err");
+  } finally {
+    voiceState.busy = false;
+    if (!voiceState.activeRec) {
+      _setMicVisual("idle");
+      _removeVoiceBar();
+    }
+  }
+}
+
+window.stopVoice = () => {
+  if (voiceState.recorder && voiceState.recorder.state === "recording") {
+    voiceState.cancelled = false;
+    voiceState.recorder.stop();
+    return;
+  }
+  if (voiceState.activeRec) {
+    voiceState.cancelled = false;
+    voiceState.activeRec.stop();
+  }
 };
+
+window.cancelVoice = () => {
+  voiceState.cancelled = true;
+  if (voiceState.recorder && voiceState.recorder.state === "recording") {
+    voiceState.recorder.stop();
+  } else if (voiceState.activeRec) {
+    voiceState.activeRec.abort();
+  } else {
+    _stopVoiceTimersAndAudio();
+    _setMicVisual("idle");
+    _removeVoiceBar();
+  }
+};
+
+window.startVoice = async (inputId, autoSend = false) => {
+  if (voiceState.busy) return;
+  if ((voiceState.recorder && voiceState.recorder.state === "recording") || voiceState.activeRec) {
+    window.stopVoice();
+    return;
+  }
+
+  voiceState.inputId = inputId;
+  voiceState.autoSend = autoSend;
+  voiceState.cancelled = false;
+
+  if (!window.isSecureContext && !["localhost", "127.0.0.1"].includes(location.hostname)) {
+    toast("Browsers require HTTPS or localhost for microphone access.", "err");
+    return;
+  }
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+    _startBrowserSpeechFallback(inputId, autoSend);
+    return;
+  }
+
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+      },
+    });
+  } catch (err) {
+    toast(_explainMicError(err), "err");
+    return;
+  }
+
+  const mime = _pickAudioMime();
+  let recorder;
+  try {
+    recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+  } catch (_) {
+    try {
+      recorder = new MediaRecorder(stream);
+    } catch (err) {
+      stream.getTracks().forEach((t) => t.stop());
+      _startBrowserSpeechFallback(inputId, autoSend);
+      return;
+    }
+  }
+
+  voiceState.stream = stream;
+  voiceState.recorder = recorder;
+  voiceState.chunks = [];
+
+  recorder.ondataavailable = (ev) => {
+    if (ev.data && ev.data.size > 0) voiceState.chunks.push(ev.data);
+  };
+  recorder.onerror = () => {
+    _stopVoiceTimersAndAudio();
+    _setMicVisual("idle");
+    _removeVoiceBar();
+    voiceState.recorder = null;
+    toast("Recording failed — please try again.", "err");
+  };
+  recorder.onstop = async () => {
+    const recMime = recorder.mimeType || mime || "audio/webm";
+    const wasCancelled = voiceState.cancelled;
+    const chunks = voiceState.chunks.slice();
+    voiceState.chunks = [];
+    voiceState.recorder = null;
+    _stopVoiceTimersAndAudio();
+
+    if (wasCancelled) {
+      _setMicVisual("idle");
+      _removeVoiceBar();
+      return;
+    }
+    const blob = new Blob(chunks, { type: recMime });
+    if (blob.size < 400) {
+      _setMicVisual("idle");
+      _removeVoiceBar();
+      toast("Too short — hold on and speak your order clearly.", "err");
+      return;
+    }
+    await _uploadAndTranscribe(blob, recMime, inputId, autoSend);
+  };
+
+  recorder.start(250);
+  _setMicVisual("recording");
+  _showVoiceBar(inputId, "recording", "Listening… speak your order");
+  _startLevelMeter(stream);
+  voiceState.startedAt = Date.now();
+  voiceState.timerId = setInterval(() => {
+    const t = $("voiceTimer");
+    if (t) t.textContent = _formatElapsed(Date.now() - voiceState.startedAt);
+  }, 250);
+  voiceState.maxTimerId = setTimeout(() => {
+    if (voiceState.recorder && voiceState.recorder.state === "recording") {
+      voiceState.recorder.stop();
+    }
+  }, 25000);
+};
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && (voiceState.recorder || voiceState.activeRec)) {
+    window.cancelVoice();
+  }
+});
 
 // ===================== GROUP ORDERS MODAL =====================
 window.openGroupModal = async (code = "") => {
