@@ -22,6 +22,11 @@ class Settings(BaseSettings):
 
     public_base_url: str = "http://localhost:8000"
 
+    # Remote MCP Transport Security (DNS rebinding protection)
+    mcp_enable_dns_rebinding_protection: bool = True
+    mcp_allowed_hosts: str = ""
+    mcp_allowed_origins: str = ""
+
     confirmation_ttl_seconds: int = 600
     order_stage_seconds: int = 20
     high_value_threshold_inr: int = 2000
