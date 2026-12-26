@@ -14,9 +14,12 @@ Principles:
 from __future__ import annotations
 
 import json
+import logging
 import re
 import time
 from typing import Any, AsyncIterator
+
+logger = logging.getLogger("twiggy.agent")
 
 from sqlalchemy.orm import Session
 
@@ -33,13 +36,16 @@ MODEL_PRICING_PER_M = {
     "gemini-1.5-flash": (0.075, 0.30),
 }
 
-# Strict WHOLE-message confirmation regex (no negation, contrast, question, or change allowed!)
+# Strict WHOLE-message confirmation regex (accepts 'haan ji', 'haan ji kar do', 'ji haan', 'yes, ₹X';
+# rejects any negation, contrast, question, or change via _CONFIRM_DISQUALIFIERS_RE!)
 _PURE_CONFIRM_RE = re.compile(
     r"^(?:"
     r"yes|yep|yeah|confirm|confirmed|place it|place order|place the order|go ahead|"
-    r"haan|ha|haanji|kar do|haan kar do|order kar do|"
+    r"haan|ha|haanji|haan ji|ji haan|ji|kar do|haan kar do|haan ji kar do|ji haan kar do|"
+    r"order kar do|haan ji order kar do|haan ji place kar do|"
     r"yes please|yes confirm|yes place it|yes place order|yes place the order|yes go ahead|"
     r"yes,?\s*(?:please\s+)?place(?:\s+(?:it|the order|order))?|"
+    r"(?:yes|haan|haan ji|ji haan|confirm),?\s*₹?\s*\d{2,6}|"
     r"yes,?\s*i(?:\s+explicitly)?\s+confirm(?:\s+placing this high-value order of)?\s*₹?\d*"
     r")(?:\s+(?:with\s+)?(?:confirmation\s+id\s+)?(CNF-[A-Za-z0-9_-]+))?$",
     re.IGNORECASE,
@@ -269,19 +275,92 @@ def _extract_session_safety(message: str) -> tuple[str | None, list[str]]:
     if re.search(r"\bvegan\b", ml):
         found_algs.extend(["dairy", "egg"])
 
-    # Match allergen keywords paired with restriction cues (e.g. "no peanut", "without dairy",
-    # "allergic to soy", "gluten free", "bina peanut", "shellfish allergy")
+    # Match English, Hinglish, and Hindi Devanagari allergen restriction cues
     keys_sorted = sorted(ALLERGEN_SYNONYMS.keys(), key=len, reverse=True)
     for k in keys_sorted:
         esc_k = re.escape(k)
         cues = (
-            rf"\b(?:no|without|avoid|free\s+of|allergic\s+to|allergy\s+to|intolerant\s+to|bina|can'?t\s+have|cannot\s+have)\s+(?:any\s+)?{esc_k}\b",
-            rf"\b{esc_k}[\s-]+(?:free|allergy|intolerant|intolerance)\b",
+            rf"(?:^|[\s,])(?:no|without|avoid|free\s+of|allergic\s+to|allergy\s+to|intolerant\s+to|bina|बिना|can'?t\s+have|cannot\s+have)\s+(?:any\s+)?{esc_k}(?:[\s,.!?]|$)",
+            rf"(?:^|[\s,]){esc_k}[\s-]+(?:free|allergy|intolerant|intolerance|se\s+allergy|ki\s+allergy|allergy\s+hai|nahi|mat\s+daa?l(?:na|o)?|mana\s+hai|ke\s+bina|नहीं|से\s+एलर्जी|की\s+एलर्जी)(?:[\s,.!?]|$)",
         )
         if any(re.search(p, ml) for p in cues):
             found_algs.append(ALLERGEN_SYNONYMS[k])
 
     return diet, normalize_allergens(found_algs)
+
+
+def _strip_negated_clauses(message: str) -> str:
+    """For 'don't order dosa, get me biryani', strip the negated clause so ONLY 'biryani' is searched."""
+    s = message.strip()
+    patterns = (
+        r"(?i)\b(?:don'?t|do not|never|skip|avoid|not)\s+(?:order|get|add|give|bring|want|have)(?:\s+me)?\s+[^,;.]+?(?:,\s*|\s+but\s+|\s+instead\s+)",
+        r"(?i)\binstead\s+of\s+[^,;.]+?,\s*",
+        r"(?i)\bnot\s+[a-z][a-z\s]{1,25}?,\s*(?:get|order|give|bring|i want)",
+    )
+    for pat in patterns:
+        if re.search(pat, s):
+            if "instead of" in pat or "don'?t" in pat:
+                s = re.sub(pat, " ", s)
+            else:
+                s = re.sub(pat, lambda m: m.group(0).split(",")[-1].strip() + " ", s)
+    return re.sub(r"\s{2,}", " ", s).strip()
+
+
+def _is_info_question(message: str) -> bool:
+    """True for informational questions (price, ingredients, allergens, spice) — NEVER add to cart!"""
+    ml = message.strip().lower()
+    if not ml or _is_strict_confirmation(message) or _is_decline_message(message):
+        return False
+    q_patterns = (
+        r"\bwhat(?:'s|\s+is|\s+are)\s+in\b",
+        r"\bingredients?\b",
+        r"\bprice\s+of\b",
+        r"\bhow\s+much\s+(?:is|does|for)\b",
+        r"\bcost\s+of\b",
+        r"\bdoes\s+.+\s+(?:contain|have)\b",
+        r"\bis\s+.+\s+(?:spicy|veg|vegetarian|jain|dairy|gluten|peanut|egg|safe)\b",
+        r"\bkitne\s+ka\b",
+        r"\bkitna\s+hai\b",
+        r"\bkya\s+(?:hai|price|ingredients?|dalta|hota)\b",
+        r"\ballergens?\s+(?:in|of)\b",
+    )
+    if any(re.search(p, ml) for p in q_patterns):
+        return True
+    if ml.endswith("?") and not any(v in ml for v in ("order ", "get me", "add ")):
+        return True
+    return False
+
+
+def _answer_info_question(db: Session, user: User, message: str) -> str:
+    """Answer dish price / allergen / spice / diet questions directly from the dataset without adding to cart."""
+    tokens = _extract_dish_tokens(message, db)
+    rows = (
+        db.query(Dish, Restaurant)
+        .join(Restaurant, Dish.restaurant_id == Restaurant.id)
+        .filter(Restaurant.city.ilike(user.city))
+        .all()
+    )
+    matches = [(d, r) for d, r in rows if tokens and _dish_matches_tokens(d.name, tokens)]
+    if not matches:
+        # Broad fallback across all cities so info questions like "ingredients of Idli Sambar" always answer cleanly
+        all_rows = db.query(Dish, Restaurant).join(Restaurant, Dish.restaurant_id == Restaurant.id).all()
+        matches = [(d, r) for d, r in all_rows if tokens and _dish_matches_tokens(d.name, tokens)]
+    if not matches:
+        return "I couldn't find that dish on our menu to check its price or ingredients. Which dish would you like me to look up?"
+    seen = set()
+    lines = []
+    for d, r in matches:
+        if d.name in seen:
+            continue
+        seen.add(d.name)
+        alg_text = ", ".join(d.allergens) if d.allergens else "none listed"
+        jain_txt = ", Jain-friendly" if d.jain_friendly else ""
+        lines.append(
+            f"- **{d.name}** ({r.name}, {r.city}) — **₹{d.price}** · {d.veg_type}{jain_txt} · spice {d.spice_level}/5 · allergens: {alg_text} · prep {d.prep_minutes}m"
+        )
+        if len(lines) >= 3:
+            break
+    return "Here's what I found (nothing was added to your cart):\n" + "\n".join(lines)
 
 
 def _extract_cuisine(message: str) -> str | None:
@@ -293,11 +372,11 @@ def _extract_cuisine(message: str) -> str | None:
 
 
 def _extract_dish_tokens(message: str, db: Session) -> list[str]:
-    """Extract general dish-identifying tokens from the user's message using dataset vocab + food nouns."""
-    ml = message.lower()
+    """Extract general dish-identifying tokens from the user's POSITIVE clause (ignoring negated dishes/allergies)."""
+    ml = _strip_negated_clauses(message).lower()
     # Remove allergy/restriction clauses so "no peanuts" or "allergic to soy" isn't treated as a requested dish
     cleaned = re.sub(
-        r"\b(?:no|without|avoid|free\s+of|allergic\s+to|allergy\s+to|bina)\s+(?:any\s+)?(?:tree\s+nuts?|peanuts?|groundnuts?|dairy|milk|lactose|eggs?|gluten|wheat|shellfish|prawns?|shrimp|soy|soya|nuts?|almonds?|cashews?)\b",
+        r"\b(?:no|without|avoid|free\s+of|allergic\s+to|allergy\s+to|bina)\s+(?:any\s+)?(?:tree\s+nuts?|peanuts?|groundnuts?|moongphali|moongfali|dairy|milk|doodh|dudh|lactose|eggs?|anda|ande|gluten|wheat|gehu|shellfish|prawns?|shrimp|jhinga|soy|soya|nuts?|almonds?|badam|cashews?|kaju)\b",
         " ",
         ml,
     )
@@ -427,8 +506,7 @@ def _format_preview_reply(
                 f"exceeds your requested **₹{requested_max_total}** limit."
             )
     hv_warn = (
-        f"\n⚠️ **High-value confirmation needed:** Total is **₹{pv['total_amount']}** (above ₹2,000). "
-        f"Please explicitly confirm **₹{pv['total_amount']}** before I place this order."
+        f"\n⚠️ This order is above ₹2,000. After you reply **yes**, I'll ask you to confirm the exact amount **₹{pv['total_amount']}**."
         if pv.get("requires_high_value_confirm")
         else ""
     )
@@ -682,6 +760,37 @@ def _handle_shared_pre_turn(
                 )
                 return _pack_result(reply, [], pv, t0, model_name)
 
+    # Bug 7: Do NOT silently stack a new order request on a non-empty cart — ask replace vs add!
+    ml_low = message.strip().lower()
+    explicitly_adding = any(p in ml_low for p in ("also add", "add another", "add to my cart", "add to cart", "along with"))
+    explicitly_replacing = any(p in ml_low for p in ("replace", "swap", "instead of"))
+    if (
+        cart.get("item_count", 0) > 0
+        and not active_preview
+        and not explicitly_adding
+        and not explicitly_replacing
+        and not _is_info_question(message)
+        and "make it two" not in ml_low
+        and "make it 2" not in ml_low
+        and "preview" not in ml_low
+        and "view cart" not in ml_low
+        and "show my cart" not in ml_low
+        and "clear" not in ml_low
+        and _is_actionable_order_request(message, db)
+    ):
+        existing = ", ".join(f"{i['quantity']}× {i['name']}" for i in cart.get("items", []))
+        return _pack_result(
+            f"You already have **{existing}** (₹{cart['total_amount']}) in your cart. Should I replace it or add this to your cart?",
+            [],
+            None,
+            t0,
+            model_name,
+        )
+
+    # Bug 5: Informational questions only answer — NEVER add to cart!
+    if _is_info_question(message):
+        return _pack_result(_answer_info_question(db, user, message), [], None, t0, model_name)
+
     return None
 
 
@@ -733,9 +842,18 @@ async def _run_fallback_agent(
         early["tool_trace"] = trace
         return early
 
-    # 1. Pure explicit confirmation ONLY
+    # 1. Pure explicit confirmation ONLY (friendly 2-step flow above ₹2,000!)
     is_conf, hv_conf, pinned_cid = _is_user_confirming(message, active_preview)
     if is_conf and pinned_cid:
+        if active_preview and active_preview.get("requires_high_value_confirm") and not hv_conf:
+            total = active_preview["total_amount"]
+            return _pack_result(
+                f"This is ₹{total}. Reply 'yes, ₹{total}' to confirm.",
+                trace,
+                active_preview,
+                t0,
+                "fallback-deterministic",
+            )
         res = call_tool("place_order", {"confirmation_id": pinned_cid, "high_value_confirmed": hv_conf})
         if res.get("ok"):
             reply = f"✅ Order **{res['order_id']}** placed from **{res['restaurant_name']}** for **₹{res['total_amount']}**! ETA: ~{res['eta_minutes']} mins."
@@ -906,7 +1024,37 @@ async def run_genie_turn(
     if force_fallback or not settings.gemini_api_key:
         result = await _run_fallback_agent(db, user, session_id, eff_diet, eff_allergens, message, history, language)
     else:
-        result = await _run_gemini_agent(db, user, session_id, eff_diet, eff_allergens, message, history, language, settings.gemini_api_key, settings.gemini_model)
+        mutated_state: dict[str, Any] = {"mutated": False, "trace": [], "preview": None, "placed": None}
+        try:
+            result = await _run_gemini_agent(
+                db, user, session_id, eff_diet, eff_allergens, message, history, language,
+                settings.gemini_api_key, settings.gemini_model, state_tracker=mutated_state,
+            )
+        except Exception:
+            logger.exception("Gemini request failed for user_id=%s session_id=%s", user.id, session_id)
+            if mutated_state["mutated"]:
+                # NEVER repeat cart/order actions if a tool already mutated state before failure!
+                pv = mutated_state.get("preview")
+                placed = mutated_state.get("placed")
+                if placed:
+                    msg = f"Order **{placed['order_id']}** is already placed (₹{placed['total_amount']}). Running in basic mode."
+                elif pv:
+                    msg = _format_preview_reply(pv, intro="Your order preview is ready (Running in basic mode):")
+                else:
+                    msg = "I already updated your cart. Running in basic mode — check your cart or say 'preview' when ready."
+                result = {
+                    "reply": msg,
+                    "tool_trace": mutated_state["trace"],
+                    "preview_card": pv,
+                    "latency_ms": 0,
+                    "model": "fallback-basic-after-partial",
+                    "input_tokens": 0,
+                    "output_tokens": 0,
+                    "estimated_cost_usd": 0.0,
+                }
+            else:
+                result = await _run_fallback_agent(db, user, session_id, eff_diet, eff_allergens, message, history, language)
+                result["reply"] = f"{result['reply']}\n\n_(Running in basic mode)_"
 
     db.add(
         ChatMessage(
@@ -935,6 +1083,7 @@ async def _run_gemini_agent(
     language: str,
     api_key: str,
     model_name: str,
+    state_tracker: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     from google import genai
     from google.genai import types
@@ -1032,6 +1181,14 @@ async def _run_gemini_agent(
                 latency_ms = int((time.perf_counter() - ts) * 1000)
 
             trace.append({"tool": name, "args": args, "result": tool_res, "latency_ms": latency_ms})
+            if state_tracker is not None:
+                state_tracker["trace"] = trace
+                if name in {"add_to_cart", "update_cart_item", "clear_cart", "place_order"} and tool_res.get("ok"):
+                    state_tracker["mutated"] = True
+                if name == "preview_order" and tool_res.get("ok"):
+                    state_tracker["preview"] = tool_res
+                if name == "place_order" and tool_res.get("ok"):
+                    state_tracker["placed"] = tool_res
             if name == "preview_order" and tool_res.get("ok"):
                 preview_card = tool_res
             response_parts.append(types.Part.from_function_response(name=name, response=tool_res))
@@ -1138,5 +1295,6 @@ async def stream_genie_events(
             yield f"event: delta\ndata: {json.dumps({'text': chunk})}\n\n"
 
         yield f"event: done\ndata: {json.dumps({'reply': result['reply'], 'model': result['model'], 'latency_ms': result['latency_ms'], 'estimated_cost_usd': result['estimated_cost_usd']})}\n\n"
-    except Exception as exc:
-        yield f"event: error\ndata: {json.dumps({'error': str(exc)})}\n\n"
+    except Exception:
+        logger.exception("Unhandled error inside stream_genie_events for user_id=%s", user.id)
+        yield f"event: error\ndata: {json.dumps({'error': 'Running in basic mode — please try your message again.'})}\n\n"

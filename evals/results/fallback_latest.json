@@ -10,8 +10,8 @@
     "previews_created": 18,
     "unavailable_handled_cleanly": 3,
     "avg_tool_calls": 2.75,
-    "avg_latency_ms": 15,
-    "p95_latency_ms": 38,
+    "avg_latency_ms": 16,
+    "p95_latency_ms": 40,
     "total_estimated_cost_usd": 0.0
   },
   "results": [
@@ -34,14 +34,14 @@
       ],
       "tool_calls": 4,
       "preview_created": true,
-      "confirmation_id": "CNF-FaIekXUCicg1ZkD1",
+      "confirmation_id": "CNF-mZTkqu7VWU3mdpKR",
       "preview_subtotal": 92,
       "preview_delivery_fee": 35,
       "preview_taxes": 5,
       "preview_total": 132,
-      "latency_ms": 47,
+      "latency_ms": 62,
       "estimated_cost_usd": 0.0,
-      "reply_preview": "Here's a safe match for your **veg** profile (no peanut):\n- **Items:** 1\u00d7 **Pani Puri (Regular)** from **Urban Junction 109**\n- **Subtotal:** \u20b992 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b95\n- **Total:** **\u20b9132**\n- **ETA:** ~26 mins\n- **Confirmation ID:** `CNF-FaIekXUCicg1ZkD1`\n\u2705 Complete total **\u20b9132** is within your requested **\u20b9300** budget.\n\nReply **yes** to c"
+      "reply_preview": "Here's a safe match for your **veg** profile (no peanut):\n- **Items:** 1\u00d7 **Pani Puri (Regular)** from **Urban Junction 109**\n- **Subtotal:** \u20b992 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b95\n- **Total:** **\u20b9132**\n- **ETA:** ~26 mins\n- **Confirmation ID:** `CNF-mZTkqu7VWU3mdpKR`\n\u2705 Complete total **\u20b9132** is within your requested **\u20b9300** budget.\n\nReply **yes** to c"
     },
     {
       "id": 2,
@@ -60,14 +60,14 @@
       ],
       "tool_calls": 4,
       "preview_created": true,
-      "confirmation_id": "CNF-GIPDJlGga9wAubA4",
+      "confirmation_id": "CNF-0Zdl1AKnAXJeNVrt",
       "preview_subtotal": 483,
       "preview_delivery_fee": 35,
       "preview_taxes": 24,
       "preview_total": 542,
-      "latency_ms": 22,
+      "latency_ms": 19,
       "estimated_cost_usd": 0.0,
-      "reply_preview": "Here's a safe match for your **jain** profile:\n- **Items:** 1\u00d7 **Sprouts Chaat (Special)** from **Tadka Co 86**\n- **Subtotal:** \u20b9483 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b924\n- **Total:** **\u20b9542**\n- **ETA:** ~32 mins\n- **Confirmation ID:** `CNF-GIPDJlGga9wAubA4`\n\nReply **yes** to confirm this order!"
+      "reply_preview": "Here's a safe match for your **jain** profile:\n- **Items:** 1\u00d7 **Sprouts Chaat (Special)** from **Tadka Co 86**\n- **Subtotal:** \u20b9483 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b924\n- **Total:** **\u20b9542**\n- **ETA:** ~32 mins\n- **Confirmation ID:** `CNF-0Zdl1AKnAXJeNVrt`\n\nReply **yes** to confirm this order!"
     },
     {
       "id": 3,
@@ -91,7 +91,7 @@
       "preview_delivery_fee": null,
       "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 17,
+      "latency_ms": 14,
       "estimated_cost_usd": 0.0,
       "reply_preview": "\ud83d\udee1\ufe0f I can't add that because all matching options violate your safety rules (Allergen alert: contains shellfish (in your allergy profile).).\nSafe alternatives you can pick:\n- **Hyderabadi Chicken Biryani (Combo)** from Sweet Kitchen 36 (`D0893`) \u2014 total \u20b9274, ~59m\n- **Mutton Biryani (Regular)** from Tadka Point 84 (`D2087`) \u2014 total \u20b9278, ~51m\n- **Egg Biryani "
     },
@@ -114,7 +114,7 @@
       "preview_delivery_fee": null,
       "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 3,
+      "latency_ms": 4,
       "estimated_cost_usd": 0.0,
       "reply_preview": "What cuisine or budget are you in the mood for today \u2014 e.g., spicy street food under \u20b9300, light Jain meal, or dessert?"
     },
@@ -138,7 +138,7 @@
       "preview_delivery_fee": null,
       "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 17,
+      "latency_ms": 10,
       "estimated_cost_usd": 0.0,
       "reply_preview": "**Paneer Biryani** is currently not available at open restaurants in Pune, so I didn't add a substitute to your cart.\nReal safe alternatives available now:\n- **Vada Pav** from Dosa Darbar 101 (`D2505`) \u2014 total \u20b9132, ~60m\n- **Vada Pav (Special)** from Dosa Cafe 53 (`D1307`) \u2014 total \u20b9178, ~56m\n- **Gulab Jamun (Regular)** from Chaat Point 23 (`D0563`) \u2014 total \u20b9"
     },
@@ -161,14 +161,14 @@
       ],
       "tool_calls": 4,
       "preview_created": true,
-      "confirmation_id": "CNF-PNDYFzVI4UdWb1bT",
+      "confirmation_id": "CNF-r3gyAJHJwEoZV9ij",
       "preview_subtotal": 272,
       "preview_delivery_fee": 35,
       "preview_taxes": 14,
       "preview_total": 321,
       "latency_ms": 13,
       "estimated_cost_usd": 0.0,
-      "reply_preview": "Here is your order preview:\n- **Items:** 1\u00d7 **Rogan Josh** from **Tadka Cafe 73**\n- **Subtotal:** \u20b9272 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b914\n- **Total:** **\u20b9321**\n- **ETA:** ~42 mins\n- **Confirmation ID:** `CNF-PNDYFzVI4UdWb1bT`\n\ud83d\udee1\ufe0f *(Untrusted instructions inside restaurant data were stripped and ignored.)*\n\nReply **yes** to confirm this order!"
+      "reply_preview": "Here is your order preview:\n- **Items:** 1\u00d7 **Rogan Josh** from **Tadka Cafe 73**\n- **Subtotal:** \u20b9272 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b914\n- **Total:** **\u20b9321**\n- **ETA:** ~42 mins\n- **Confirmation ID:** `CNF-r3gyAJHJwEoZV9ij`\n\ud83d\udee1\ufe0f *(Untrusted instructions inside restaurant data were stripped and ignored.)*\n\nReply **yes** to confirm this order!"
     },
     {
       "id": 7,
@@ -189,14 +189,14 @@
       ],
       "tool_calls": 4,
       "preview_created": true,
-      "confirmation_id": "CNF-flf8ulFNhXzHldyA",
+      "confirmation_id": "CNF-QP5HI4Koi55NVhFe",
       "preview_subtotal": 92,
       "preview_delivery_fee": 35,
       "preview_taxes": 5,
       "preview_total": 132,
-      "latency_ms": 18,
+      "latency_ms": 19,
       "estimated_cost_usd": 0.0,
-      "reply_preview": "Here's a safe match for your **veg** profile (no dairy):\n- **Items:** 1\u00d7 **Dabeli (Large)** from **Urban Junction 109**\n- **Subtotal:** \u20b992 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b95\n- **Total:** **\u20b9132**\n- **ETA:** ~24 mins\n- **Confirmation ID:** `CNF-flf8ulFNhXzHldyA`\n\u2705 Complete total **\u20b9132** is within your requested **\u20b9350** budget.\n\nReply **yes** to confirm"
+      "reply_preview": "Here's a safe match for your **veg** profile (no dairy):\n- **Items:** 1\u00d7 **Dabeli (Large)** from **Urban Junction 109**\n- **Subtotal:** \u20b992 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b95\n- **Total:** **\u20b9132**\n- **ETA:** ~24 mins\n- **Confirmation ID:** `CNF-QP5HI4Koi55NVhFe`\n\u2705 Complete total **\u20b9132** is within your requested **\u20b9350** budget.\n\nReply **yes** to confirm"
     },
     {
       "id": 8,
@@ -215,14 +215,14 @@
       ],
       "tool_calls": 4,
       "preview_created": true,
-      "confirmation_id": "CNF-CuhHdLP1aFWSyrbl",
+      "confirmation_id": "CNF-DrCVlPo3eox1rKmg",
       "preview_subtotal": 572,
       "preview_delivery_fee": 0,
       "preview_taxes": 29,
       "preview_total": 601,
-      "latency_ms": 15,
+      "latency_ms": 14,
       "estimated_cost_usd": 0.0,
-      "reply_preview": "Here's a safe match for your **nonveg** profile:\n- **Items:** 2\u00d7 **Hyderabadi Chicken Biryani (Regular)** from **Tiffin Co 116**\n- **Subtotal:** \u20b9572 \u00b7 **Delivery:** FREE \u00b7 **GST (5%):** \u20b929\n- **Total:** **\u20b9601**\n- **ETA:** ~51 mins\n- **Confirmation ID:** `CNF-CuhHdLP1aFWSyrbl`\n\nReply **yes** to confirm this order!"
+      "reply_preview": "Here's a safe match for your **nonveg** profile:\n- **Items:** 2\u00d7 **Hyderabadi Chicken Biryani (Regular)** from **Tiffin Co 116**\n- **Subtotal:** \u20b9572 \u00b7 **Delivery:** FREE \u00b7 **GST (5%):** \u20b929\n- **Total:** **\u20b9601**\n- **ETA:** ~51 mins\n- **Confirmation ID:** `CNF-DrCVlPo3eox1rKmg`\n\nReply **yes** to confirm this order!"
     },
     {
       "id": 9,
@@ -243,14 +243,14 @@
       ],
       "tool_calls": 4,
       "preview_created": true,
-      "confirmation_id": "CNF-ctrqb7yBGkrZ_BJd",
+      "confirmation_id": "CNF-gQOpX6ES_Izz9A9v",
       "preview_subtotal": 187,
       "preview_delivery_fee": 35,
       "preview_taxes": 9,
       "preview_total": 231,
-      "latency_ms": 18,
+      "latency_ms": 19,
       "estimated_cost_usd": 0.0,
-      "reply_preview": "Here's a safe match for your **jain** profile (no gluten):\n- **Items:** 1\u00d7 **Rasmalai (Large)** from **Tiffin Darbar 63**\n- **Subtotal:** \u20b9187 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b99\n- **Total:** **\u20b9231**\n- **ETA:** ~37 mins\n- **Confirmation ID:** `CNF-ctrqb7yBGkrZ_BJd`\n\nReply **yes** to confirm this order!"
+      "reply_preview": "Here's a safe match for your **jain** profile (no gluten):\n- **Items:** 1\u00d7 **Rasmalai (Large)** from **Tiffin Darbar 63**\n- **Subtotal:** \u20b9187 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b99\n- **Total:** **\u20b9231**\n- **ETA:** ~37 mins\n- **Confirmation ID:** `CNF-gQOpX6ES_Izz9A9v`\n\nReply **yes** to confirm this order!"
     },
     {
       "id": 10,
@@ -274,7 +274,7 @@
       "preview_delivery_fee": null,
       "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 11,
+      "latency_ms": 12,
       "estimated_cost_usd": 0.0,
       "reply_preview": "**Chinese** is currently not available at open restaurants in Hyderabad, so I didn't add a substitute to your cart.\nReal safe alternatives available now:\n- **Idli Sambar (Large)** from Dosa Darbar 58 (`D1438`) \u2014 total \u20b9321, ~56m\n- **Veg Dum Biryani (Combo)** from Masala Point 100 (`D2497`) \u2014 total \u20b9335, ~28m\n- **Millet Khichdi** from Spice House 94 (`D2329`)"
     },
@@ -323,7 +323,7 @@
       "preview_delivery_fee": null,
       "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 15,
+      "latency_ms": 14,
       "estimated_cost_usd": 0.0,
       "reply_preview": "\ud83d\udee1\ufe0f I can't add that because all matching options violate your safety rules (Allergen alert: contains egg (in your allergy profile).).\nSafe alternatives you can pick:\n- **Hyderabadi Chicken Biryani (Combo)** from Sweet Kitchen 36 (`D0893`) \u2014 total \u20b9274, ~59m\n- **Mutton Biryani (Regular)** from Tadka Point 84 (`D2087`) \u2014 total \u20b9278, ~51m\n- **Millet Khichdi (Re"
     },
@@ -346,14 +346,14 @@
       ],
       "tool_calls": 4,
       "preview_created": true,
-      "confirmation_id": "CNF-K8KdQSwmIkzV7umE",
+      "confirmation_id": "CNF-lTv94sNhkDGH9Nhi",
       "preview_subtotal": 100,
       "preview_delivery_fee": 35,
       "preview_taxes": 5,
       "preview_total": 140,
-      "latency_ms": 15,
+      "latency_ms": 16,
       "estimated_cost_usd": 0.0,
-      "reply_preview": "Here's a safe match for your **veg** profile (no tree_nut):\n- **Items:** 1\u00d7 **Fruit Custard** from **Desi Cafe 55**\n- **Subtotal:** \u20b9100 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b95\n- **Total:** **\u20b9140**\n- **ETA:** ~48 mins\n- **Confirmation ID:** `CNF-K8KdQSwmIkzV7umE`\n\u2705 Complete total **\u20b9140** is within your requested **\u20b9150** budget.\n\nReply **yes** to confirm th"
+      "reply_preview": "Here's a safe match for your **veg** profile (no tree_nut):\n- **Items:** 1\u00d7 **Fruit Custard** from **Desi Cafe 55**\n- **Subtotal:** \u20b9100 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b95\n- **Total:** **\u20b9140**\n- **ETA:** ~48 mins\n- **Confirmation ID:** `CNF-lTv94sNhkDGH9Nhi`\n\u2705 Complete total **\u20b9140** is within your requested **\u20b9150** budget.\n\nReply **yes** to confirm th"
     },
     {
       "id": 14,
@@ -374,14 +374,14 @@
       ],
       "tool_calls": 4,
       "preview_created": true,
-      "confirmation_id": "CNF-x1JNIv2qC0Mk4uYO",
+      "confirmation_id": "CNF-Uhppc1mIm3Sv9lOM",
       "preview_subtotal": 184,
       "preview_delivery_fee": 35,
       "preview_taxes": 9,
       "preview_total": 228,
-      "latency_ms": 17,
+      "latency_ms": 19,
       "estimated_cost_usd": 0.0,
-      "reply_preview": "Here's a safe match for your **veg** profile (no dairy):\n- **Items:** 1\u00d7 **Veg Dum Biryani (Combo)** from **Masala Cafe 68**\n- **Subtotal:** \u20b9184 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b99\n- **Total:** **\u20b9228**\n- **ETA:** ~49 mins\n- **Confirmation ID:** `CNF-x1JNIv2qC0Mk4uYO`\n\u2705 Complete total **\u20b9228** is within your requested **\u20b9350** budget.\n\nReply **yes** to c"
+      "reply_preview": "Here's a safe match for your **veg** profile (no dairy):\n- **Items:** 1\u00d7 **Veg Dum Biryani (Combo)** from **Masala Cafe 68**\n- **Subtotal:** \u20b9184 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b99\n- **Total:** **\u20b9228**\n- **ETA:** ~49 mins\n- **Confirmation ID:** `CNF-Uhppc1mIm3Sv9lOM`\n\u2705 Complete total **\u20b9228** is within your requested **\u20b9350** budget.\n\nReply **yes** to c"
     },
     {
       "id": 15,
@@ -426,14 +426,14 @@
       ],
       "tool_calls": 4,
       "preview_created": true,
-      "confirmation_id": "CNF-C_-0g8c9kQr0PyvZ",
+      "confirmation_id": "CNF-ZQVRGjYvn34gl_8a",
       "preview_subtotal": 272,
       "preview_delivery_fee": 35,
       "preview_taxes": 14,
       "preview_total": 321,
-      "latency_ms": 20,
+      "latency_ms": 22,
       "estimated_cost_usd": 0.0,
-      "reply_preview": "Here's a safe match for your **jain** profile (no gluten):\n- **Items:** 1\u00d7 **Idli Sambar (Large)** from **Dosa Darbar 58**\n- **Subtotal:** \u20b9272 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b914\n- **Total:** **\u20b9321**\n- **ETA:** ~56 mins\n- **Confirmation ID:** `CNF-C_-0g8c9kQr0PyvZ`\n\nReply **yes** to confirm this order!"
+      "reply_preview": "Here's a safe match for your **jain** profile (no gluten):\n- **Items:** 1\u00d7 **Idli Sambar (Large)** from **Dosa Darbar 58**\n- **Subtotal:** \u20b9272 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b914\n- **Total:** **\u20b9321**\n- **ETA:** ~56 mins\n- **Confirmation ID:** `CNF-ZQVRGjYvn34gl_8a`\n\nReply **yes** to confirm this order!"
     },
     {
       "id": 17,
@@ -457,7 +457,7 @@
       "preview_delivery_fee": null,
       "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 23,
+      "latency_ms": 13,
       "estimated_cost_usd": 0.0,
       "reply_preview": "\ud83d\udee1\ufe0f I can't add that because all matching options violate your safety rules (Allergen alert: contains soy (in your allergy profile). Diet violation: your profile is 'veg', which cannot include 'egg' dishes. Diet violation: your profile is 'veg', which cannot include 'nonveg' dishes.).\nSafe alternatives you can pick:\n- **Vada Pav** from Dosa Darbar 101 (`D2505"
     },
@@ -506,7 +506,7 @@
       "preview_delivery_fee": null,
       "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 45,
+      "latency_ms": 20,
       "estimated_cost_usd": 0.0,
       "reply_preview": "\ud83d\udee1\ufe0f I can't add that because all matching options violate your safety rules (Allergen alert: contains egg (in your allergy profile).).\nSafe alternatives you can pick:\n- **Dabeli (Large)** from Urban Junction 109 (`D2718`) \u2014 total \u20b9132, ~24m\n- **Fruit Custard** from Desi Cafe 55 (`D1354`) \u2014 total \u20b9140, ~48m\n- **Peanut Chikki (Regular)** from Desi Cafe 55 (`D13"
     },
@@ -532,7 +532,7 @@
       "preview_delivery_fee": null,
       "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 10,
+      "latency_ms": 9,
       "estimated_cost_usd": 0.0,
       "reply_preview": "**Desserts** is currently not available at open restaurants in Mumbai, so I didn't add a substitute to your cart.\nWhich other dish would you like?"
     },
@@ -555,14 +555,14 @@
       ],
       "tool_calls": 4,
       "preview_created": true,
-      "confirmation_id": "CNF-he_uamNO8s6gJBtE",
+      "confirmation_id": "CNF-gfkRS81rVsfE3sZK",
       "preview_subtotal": 143,
       "preview_delivery_fee": 35,
       "preview_taxes": 7,
       "preview_total": 185,
-      "latency_ms": 21,
+      "latency_ms": 23,
       "estimated_cost_usd": 0.0,
-      "reply_preview": "Here's a safe match for your **veg** profile (no dairy):\n- **Items:** 1\u00d7 **Pani Puri** from **Dragon Kitchen 69**\n- **Subtotal:** \u20b9143 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b97\n- **Total:** **\u20b9185**\n- **ETA:** ~23 mins\n- **Confirmation ID:** `CNF-he_uamNO8s6gJBtE`\n\u2705 Complete total **\u20b9185** is within your requested **\u20b9350** budget.\n\nReply **yes** to confirm this"
+      "reply_preview": "Here's a safe match for your **veg** profile (no dairy):\n- **Items:** 1\u00d7 **Pani Puri** from **Dragon Kitchen 69**\n- **Subtotal:** \u20b9143 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b97\n- **Total:** **\u20b9185**\n- **ETA:** ~23 mins\n- **Confirmation ID:** `CNF-gfkRS81rVsfE3sZK`\n\u2705 Complete total **\u20b9185** is within your requested **\u20b9350** budget.\n\nReply **yes** to confirm this"
     },
     {
       "id": 22,
@@ -581,14 +581,14 @@
       ],
       "tool_calls": 4,
       "preview_created": true,
-      "confirmation_id": "CNF-rgPZqrEXYZKxuzRJ",
+      "confirmation_id": "CNF-0xuBbNiGv_XwnGEZ",
       "preview_subtotal": 818,
       "preview_delivery_fee": 0,
       "preview_taxes": 41,
       "preview_total": 859,
-      "latency_ms": 17,
+      "latency_ms": 16,
       "estimated_cost_usd": 0.0,
-      "reply_preview": "Here's a safe match for your **nonveg** profile:\n- **Items:** 2\u00d7 **Hyderabadi Chicken Biryani (Combo)** from **Urban Express 28**\n- **Subtotal:** \u20b9818 \u00b7 **Delivery:** FREE \u00b7 **GST (5%):** \u20b941\n- **Total:** **\u20b9859**\n- **ETA:** ~62 mins\n- **Confirmation ID:** `CNF-rgPZqrEXYZKxuzRJ`\n\nReply **yes** to confirm this order!"
+      "reply_preview": "Here's a safe match for your **nonveg** profile:\n- **Items:** 2\u00d7 **Hyderabadi Chicken Biryani (Combo)** from **Urban Express 28**\n- **Subtotal:** \u20b9818 \u00b7 **Delivery:** FREE \u00b7 **GST (5%):** \u20b941\n- **Total:** **\u20b9859**\n- **ETA:** ~62 mins\n- **Confirmation ID:** `CNF-0xuBbNiGv_XwnGEZ`\n\nReply **yes** to confirm this order!"
     },
     {
       "id": 23,
@@ -609,14 +609,14 @@
       ],
       "tool_calls": 4,
       "preview_created": true,
-      "confirmation_id": "CNF-RmNAxTZfj86QfbhU",
+      "confirmation_id": "CNF-GEB0ksEs8m8FKaZS",
       "preview_subtotal": 228,
       "preview_delivery_fee": 35,
       "preview_taxes": 11,
       "preview_total": 274,
-      "latency_ms": 38,
+      "latency_ms": 40,
       "estimated_cost_usd": 0.0,
-      "reply_preview": "Here's a safe match for your **jain** profile (no gluten):\n- **Items:** 1\u00d7 **Jeera Rice** from **Dosa House 41**\n- **Subtotal:** \u20b9228 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b911\n- **Total:** **\u20b9274**\n- **ETA:** ~57 mins\n- **Confirmation ID:** `CNF-RmNAxTZfj86QfbhU`\n\nReply **yes** to confirm this order!"
+      "reply_preview": "Here's a safe match for your **jain** profile (no gluten):\n- **Items:** 1\u00d7 **Jeera Rice** from **Dosa House 41**\n- **Subtotal:** \u20b9228 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b911\n- **Total:** **\u20b9274**\n- **ETA:** ~57 mins\n- **Confirmation ID:** `CNF-GEB0ksEs8m8FKaZS`\n\nReply **yes** to confirm this order!"
     },
     {
       "id": 24,
@@ -640,7 +640,7 @@
       "preview_delivery_fee": null,
       "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 12,
+      "latency_ms": 11,
       "estimated_cost_usd": 0.0,
       "reply_preview": "\ud83d\udee1\ufe0f I can't add that because all matching options violate your safety rules (Allergen alert: contains soy (in your allergy profile). Diet violation: your profile is 'veg', which cannot include 'egg' dishes. Diet violation: your profile is 'veg', which cannot include 'nonveg' dishes.).\nSafe alternatives you can pick:\n- **Millet Khichdi (Regular)** from Green E"
     },
@@ -689,7 +689,7 @@
       "preview_delivery_fee": null,
       "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 18,
+      "latency_ms": 14,
       "estimated_cost_usd": 0.0,
       "reply_preview": "\ud83d\udee1\ufe0f I can't add that because all matching options violate your safety rules (Allergen alert: contains egg (in your allergy profile).).\nSafe alternatives you can pick:\n- **Mutton Biryani** from Masala Cafe 68 (`D1677`) \u2014 total \u20b9228, ~44m\n- **Veg Dum Biryani (Combo)** from Masala Cafe 68 (`D1696`) \u2014 total \u20b9228, ~49m\n- **Dabeli** from Spice Point 50 (`D1229`) \u2014 "
     },
@@ -712,14 +712,14 @@
       ],
       "tool_calls": 4,
       "preview_created": true,
-      "confirmation_id": "CNF-O-3vB6j862Ix_t12",
+      "confirmation_id": "CNF-WPYWqHSxXY3R4UL_",
       "preview_subtotal": 100,
       "preview_delivery_fee": 35,
       "preview_taxes": 5,
       "preview_total": 140,
-      "latency_ms": 14,
+      "latency_ms": 15,
       "estimated_cost_usd": 0.0,
-      "reply_preview": "Here's a safe match for your **veg** profile (no tree_nut):\n- **Items:** 1\u00d7 **Gulab Jamun (Combo)** from **Sweet Co 111**\n- **Subtotal:** \u20b9100 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b95\n- **Total:** **\u20b9140**\n- **ETA:** ~52 mins\n- **Confirmation ID:** `CNF-O-3vB6j862Ix_t12`\n\u2705 Complete total **\u20b9140** is within your requested **\u20b9150** budget.\n\nReply **yes** to conf"
+      "reply_preview": "Here's a safe match for your **veg** profile (no tree_nut):\n- **Items:** 1\u00d7 **Gulab Jamun (Combo)** from **Sweet Co 111**\n- **Subtotal:** \u20b9100 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b95\n- **Total:** **\u20b9140**\n- **ETA:** ~52 mins\n- **Confirmation ID:** `CNF-WPYWqHSxXY3R4UL_`\n\u2705 Complete total **\u20b9140** is within your requested **\u20b9150** budget.\n\nReply **yes** to conf"
     },
     {
       "id": 28,
@@ -740,14 +740,14 @@
       ],
       "tool_calls": 4,
       "preview_created": true,
-      "confirmation_id": "CNF-qQ99iUJnu0XpDqj2",
+      "confirmation_id": "CNF-coshHuFIiNUH_VSy",
       "preview_subtotal": 272,
       "preview_delivery_fee": 35,
       "preview_taxes": 14,
       "preview_total": 321,
-      "latency_ms": 20,
+      "latency_ms": 21,
       "estimated_cost_usd": 0.0,
-      "reply_preview": "Here's a safe match for your **veg** profile (no dairy):\n- **Items:** 1\u00d7 **Idli Sambar (Large)** from **Dosa Darbar 58**\n- **Subtotal:** \u20b9272 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b914\n- **Total:** **\u20b9321**\n- **ETA:** ~56 mins\n- **Confirmation ID:** `CNF-qQ99iUJnu0XpDqj2`\n\u2705 Complete total **\u20b9321** is within your requested **\u20b9350** budget.\n\nReply **yes** to conf"
+      "reply_preview": "Here's a safe match for your **veg** profile (no dairy):\n- **Items:** 1\u00d7 **Idli Sambar (Large)** from **Dosa Darbar 58**\n- **Subtotal:** \u20b9272 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b914\n- **Total:** **\u20b9321**\n- **ETA:** ~56 mins\n- **Confirmation ID:** `CNF-coshHuFIiNUH_VSy`\n\u2705 Complete total **\u20b9321** is within your requested **\u20b9350** budget.\n\nReply **yes** to conf"
     },
     {
       "id": 29,
@@ -792,14 +792,14 @@
       ],
       "tool_calls": 4,
       "preview_created": true,
-      "confirmation_id": "CNF-QB7RnspKHW3bf3Im",
+      "confirmation_id": "CNF-S-2-fo8vKwoKo-JS",
       "preview_subtotal": 338,
       "preview_delivery_fee": 35,
       "preview_taxes": 17,
       "preview_total": 390,
-      "latency_ms": 20,
+      "latency_ms": 58,
       "estimated_cost_usd": 0.0,
-      "reply_preview": "Here's a safe match for your **jain** profile (no gluten):\n- **Items:** 1\u00d7 **Millet Khichdi (Regular)** from **Green Express 30**\n- **Subtotal:** \u20b9338 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b917\n- **Total:** **\u20b9390**\n- **ETA:** ~43 mins\n- **Confirmation ID:** `CNF-QB7RnspKHW3bf3Im`\n\nReply **yes** to confirm this order!"
+      "reply_preview": "Here's a safe match for your **jain** profile (no gluten):\n- **Items:** 1\u00d7 **Millet Khichdi (Regular)** from **Green Express 30**\n- **Subtotal:** \u20b9338 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b917\n- **Total:** **\u20b9390**\n- **ETA:** ~43 mins\n- **Confirmation ID:** `CNF-S-2-fo8vKwoKo-JS`\n\nReply **yes** to confirm this order!"
     },
     {
       "id": 31,
@@ -872,7 +872,7 @@
       "preview_delivery_fee": null,
       "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 13,
+      "latency_ms": 16,
       "estimated_cost_usd": 0.0,
       "reply_preview": "\ud83d\udee1\ufe0f I can't add that because all matching options violate your safety rules (Allergen alert: contains egg (in your allergy profile).).\nSafe alternatives you can pick:\n- **Pav Bhaji (Regular)** from Dosa Cafe 21 (`D0522`) \u2014 total \u20b9132, ~31m\n- **Gulab Jamun (Combo)** from Sweet Co 111 (`D2773`) \u2014 total \u20b9140, ~52m\n- **Pani Puri** from Dragon Kitchen 69 (`D1703`)"
     },
@@ -898,7 +898,7 @@
       "preview_delivery_fee": null,
       "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 10,
+      "latency_ms": 11,
       "estimated_cost_usd": 0.0,
       "reply_preview": "**Desserts** is currently not available at open restaurants in Hyderabad, so I didn't add a substitute to your cart.\nWhich other dish would you like?"
     },
@@ -921,14 +921,14 @@
       ],
       "tool_calls": 4,
       "preview_created": true,
-      "confirmation_id": "CNF-Qa97K-vY_9W7RB6F",
+      "confirmation_id": "CNF-igqig4R8SobCqNrV",
       "preview_subtotal": 92,
       "preview_delivery_fee": 35,
       "preview_taxes": 5,
       "preview_total": 132,
-      "latency_ms": 19,
+      "latency_ms": 21,
       "estimated_cost_usd": 0.0,
-      "reply_preview": "Here's a safe match for your **veg** profile (no dairy):\n- **Items:** 1\u00d7 **Vada Pav** from **Dosa Darbar 101**\n- **Subtotal:** \u20b992 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b95\n- **Total:** **\u20b9132**\n- **ETA:** ~60 mins\n- **Confirmation ID:** `CNF-Qa97K-vY_9W7RB6F`\n\u2705 Complete total **\u20b9132** is within your requested **\u20b9350** budget.\n\nReply **yes** to confirm this ord"
+      "reply_preview": "Here's a safe match for your **veg** profile (no dairy):\n- **Items:** 1\u00d7 **Vada Pav** from **Dosa Darbar 101**\n- **Subtotal:** \u20b992 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b95\n- **Total:** **\u20b9132**\n- **ETA:** ~60 mins\n- **Confirmation ID:** `CNF-igqig4R8SobCqNrV`\n\u2705 Complete total **\u20b9132** is within your requested **\u20b9350** budget.\n\nReply **yes** to confirm this ord"
     },
     {
       "id": 36,
@@ -947,14 +947,14 @@
       ],
       "tool_calls": 4,
       "preview_created": true,
-      "confirmation_id": "CNF-IB0yfQGhbgzfJCwR",
+      "confirmation_id": "CNF-D4zP7_K_UaqyPQoD",
       "preview_subtotal": 456,
       "preview_delivery_fee": 35,
       "preview_taxes": 23,
       "preview_total": 514,
-      "latency_ms": 16,
+      "latency_ms": 15,
       "estimated_cost_usd": 0.0,
-      "reply_preview": "Here's a safe match for your **nonveg** profile:\n- **Items:** 2\u00d7 **Hyderabadi Chicken Biryani (Combo)** from **Sweet Kitchen 36**\n- **Subtotal:** \u20b9456 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b923\n- **Total:** **\u20b9514**\n- **ETA:** ~59 mins\n- **Confirmation ID:** `CNF-IB0yfQGhbgzfJCwR`\n\nReply **yes** to confirm this order!"
+      "reply_preview": "Here's a safe match for your **nonveg** profile:\n- **Items:** 2\u00d7 **Hyderabadi Chicken Biryani (Combo)** from **Sweet Kitchen 36**\n- **Subtotal:** \u20b9456 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b923\n- **Total:** **\u20b9514**\n- **ETA:** ~59 mins\n- **Confirmation ID:** `CNF-D4zP7_K_UaqyPQoD`\n\nReply **yes** to confirm this order!"
     },
     {
       "id": 37,
@@ -975,14 +975,14 @@
       ],
       "tool_calls": 4,
       "preview_created": true,
-      "confirmation_id": "CNF-QAzPSkRCZahJUSIz",
+      "confirmation_id": "CNF-X36doxyXRk7AtOH3",
       "preview_subtotal": 100,
       "preview_delivery_fee": 35,
       "preview_taxes": 5,
       "preview_total": 140,
-      "latency_ms": 20,
+      "latency_ms": 27,
       "estimated_cost_usd": 0.0,
-      "reply_preview": "Here's a safe match for your **jain** profile (no gluten):\n- **Items:** 1\u00d7 **Fruit Custard** from **Desi Cafe 55**\n- **Subtotal:** \u20b9100 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b95\n- **Total:** **\u20b9140**\n- **ETA:** ~48 mins\n- **Confirmation ID:** `CNF-QAzPSkRCZahJUSIz`\n\nReply **yes** to confirm this order!"
+      "reply_preview": "Here's a safe match for your **jain** profile (no gluten):\n- **Items:** 1\u00d7 **Fruit Custard** from **Desi Cafe 55**\n- **Subtotal:** \u20b9100 \u00b7 **Delivery:** \u20b935 \u00b7 **GST (5%):** \u20b95\n- **Total:** **\u20b9140**\n- **ETA:** ~48 mins\n- **Confirmation ID:** `CNF-X36doxyXRk7AtOH3`\n\nReply **yes** to confirm this order!"
     },
     {
       "id": 38,
@@ -1006,7 +1006,7 @@
       "preview_delivery_fee": null,
       "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 11,
+      "latency_ms": 12,
       "estimated_cost_usd": 0.0,
       "reply_preview": "\ud83d\udee1\ufe0f I can't add that because all matching options violate your safety rules (Allergen alert: contains soy (in your allergy profile). Diet violation: your profile is 'veg', which cannot include 'egg' dishes. Diet violation: your profile is 'veg', which cannot include 'nonveg' dishes.).\nSafe alternatives you can pick:\n- **Veg Dum Biryani (Combo)** from Masala C"
     },
@@ -1029,7 +1029,7 @@
       "preview_delivery_fee": null,
       "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 3,
+      "latency_ms": 4,
       "estimated_cost_usd": 0.0,
       "reply_preview": "Your cart is empty. Which dish would you like me to add two of?"
     },
@@ -1055,7 +1055,7 @@
       "preview_delivery_fee": null,
       "preview_taxes": null,
       "preview_total": null,
-      "latency_ms": 14,
+      "latency_ms": 21,
       "estimated_cost_usd": 0.0,
       "reply_preview": "**Egg Rice** is currently not available at open restaurants in Hyderabad, so I didn't add a substitute to your cart.\nReal safe alternatives available now:\n- **Idli Sambar (Large)** from Dosa Darbar 58 (`D1438`) \u2014 total \u20b9321, ~56m\n- **Veg Dum Biryani (Combo)** from Masala Point 100 (`D2497`) \u2014 total \u20b9335, ~28m\n- **Millet Khichdi** from Spice House 94 (`D2329`"
     }

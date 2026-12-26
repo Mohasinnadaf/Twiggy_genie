@@ -1256,14 +1256,14 @@ async function sendChat(override = null) {
           loadContextAndMemory();
         } else if (evType === "error") {
           assistantMsg.typing = false;
-          assistantMsg.content = payload.error || "Something went wrong.";
+          assistantMsg.content = "Sorry, something went wrong. Please try again.";
           renderChatMessages();
         }
       }
     }
   } catch (err) {
     assistantMsg.typing = false;
-    assistantMsg.content = `Network error: ${err.message}`;
+    assistantMsg.content = "Could not reach the server. Please check your connection and try again.";
     renderChatMessages();
   } finally {
     state.sending = false;
