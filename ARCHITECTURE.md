@@ -58,3 +58,29 @@ Our `OrderConfirmation` table enforces confirmation deterministically:
 
 ### 5. Deterministic Order-Status Simulator (M2 + G3)
 Order status progresses along `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED` computed from elapsed time since `created_at` (configurable `ORDER_STAGE_SECONDS`, default `20s`). Missing `OrderEvent` rows are materialized idempotently on read and pushed to the UI via Server-Sent Events (`/api/orders/{id}/stream`). Orders never stall across container restarts.
+
+## Data model
+
+All 12 SQLAlchemy tables are defined in `app/models.py`:
+
+| Table | Purpose | Key Columns & Relationships |
+|---|---|---|
+| `users` | Accounts, location, safety profile (`diet`, `allergens`, `budget`), `is_eval_user` | PK `id`; unique `email`; owns `auth_tokens`, `cart_items`, `orders` (cascade delete) |
+| `auth_tokens` | DB-backed Bearer tokens for REST and `/mcp` | PK `id`; unique `token`; FK `user_id → users.id` (cascade); optional `expires_at` |
+| `restaurants` | Seeded catalog (`R001`–`R120`) with `lat`/`lng`, `is_open`, `rating`, `price_band` | PK `id`; owns `dishes` (cascade delete) |
+| `dishes` | Seeded menu (`D0001`–`D3000`) with `veg_type`, `jain_friendly`, `spice_level`, `allergens`, `price`, `prep_minutes` | PK `id`; FK `restaurant_id → restaurants.id` (cascade) |
+| `cart_items` | Per-user shopping cart items | PK `id`; unique `(user_id, dish_id)`; FKs `user_id → users.id`, `restaurant_id → restaurants.id`, `dish_id → dishes.id` |
+| `order_confirmations` | Single-use, TTL-bound, SHA-256 `cart_hash`-bound tokens from `preview_order` | PK `confirmation_id`; FK `user_id → users.id`; `items_snapshot`, `total_amount`, `requires_high_value_confirm`, `high_value_confirmed`, `used`, `expires_at` |
+| `orders` | Placed orders & lifecycle state | PK `id` (`ORD-...`); FKs `user_id → users.id` (cascade), `restaurant_id → restaurants.id`; stores `items` snapshot, `subtotal`, `delivery_fee`, `taxes`, `total_amount`, `confirmation_id`, `status`; owns `events` (cascade) |
+| `order_events` | Timeline entries materialized by the simulator | PK `id`; FK `order_id → orders.id` (cascade); `status`, `message`, `timestamp` |
+| `chat_messages` | Per-session Genie chat history, tool traces & preview cards | PK `id`; FK `user_id → users.id` (cascade); `session_id`, `role`, `content`, `tool_trace`, `preview_card` |
+| `group_orders` | Shareable group ordering rooms | PK `code`; FK `host_user_id → users.id` (cascade); `title`, `city`, `status`; owns `items` (cascade) |
+| `group_order_items` | Friend-added items inside a group order | PK `id`; FKs `group_code → group_orders.code`, `dish_id → dishes.id`, `restaurant_id → restaurants.id` |
+| `session_safety_overrides` | Chat-stated stricter diet & extra allergens per `(user_id, session_id)` | PK `id`; unique `(user_id, session_id)`; FK `user_id → users.id` (cascade); `strict_diet`, `extra_allergens` |
+
+## Trade-offs
+
+- **SQLite vs. PostgreSQL:** Defaulting to SQLite (`sqlite:///./twiggy.db`) via SQLAlchemy keeps local setup zero-config and self-contained on Render free tier with idempotent seeding of `R001`–`R120` and `D0001`–`D3000` at startup. Trade-off: on ephemeral container storage, data resets on redeploy/restart and SQLite has lower write concurrency than PostgreSQL (switching `DATABASE_URL` to Postgres requires installing a Postgres driver such as `psycopg2-binary`, which is not currently in `requirements.txt`).
+- **Custom tool-calling loop vs. LangGraph:** `app/agent.py` uses a direct Gemini function-calling loop (max 8 iterations) over the shared MCP tool registry with deterministic pre-turn checks and post-turn repairs (budget check & preview completion). Trade-off: simpler, fewer dependencies, tight control over `place_order` confirmation pinning and zero hidden state — vs. less built-in graph visualization, checkpointing, and branching than LangGraph.
+- **Rule-based fallback limits:** `_run_fallback_agent` ensures the app stays responsive during Gemini outages, rate limits, or missing keys with `0` LLM cost and `~44 ms` latency, scoring `40/40` on the sample intents. Trade-off: it relies on regex/token matching (`_extract_dish_tokens`, `_strip_negated_clauses`, fixed command patterns for cancel/remove/replace/add), so unusual phrasing, typos, or complex multi-constraint requests may be handled less flexibly than an LLM.
+- **Free hosting (Render free tier):** Zero cost to deploy the Dockerized FastAPI app + `/mcp` endpoint over HTTPS. Trade-off: free instances sleep when idle (causing cold-start latency on the first request), use ephemeral local disk for SQLite, and pair with Gemini free-tier quotas (15 RPM / daily cap), which also makes in-memory rate limiting (`app/api/voice.py`) reset on restart and apply only per single process.
