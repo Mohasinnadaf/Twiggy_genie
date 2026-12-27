@@ -280,8 +280,12 @@ def _extract_session_safety(message: str) -> tuple[str | None, list[str]]:
     for k in keys_sorted:
         esc_k = re.escape(k)
         cues = (
-            rf"(?:^|[\s,])(?:no|without|avoid|free\s+of|allergic\s+to|allergy\s+to|intolerant\s+to|bina|बिना|can'?t\s+have|cannot\s+have)\s+(?:any\s+)?{esc_k}(?:[\s,.!?]|$)",
-            rf"(?:^|[\s,]){esc_k}[\s-]+(?:free|allergy|intolerant|intolerance|se\s+allergy|ki\s+allergy|allergy\s+hai|nahi|mat\s+daa?l(?:na|o)?|mana\s+hai|ke\s+bina|नहीं|से\s+एलर्जी|की\s+एलर्जी)(?:[\s,.!?]|$)",
+            rf"(?:^|[\s,])(?:no|without|avoid|free\s+of|allergic\s+to|allergy\s+to|allergy\s+from|"
+            rf"intolerant\s+to|sensitive\s+to|react(?:s|ed|ion)?\s+to|bina|बिना|"
+            rf"(?:can'?t|cannot|don'?t|do\s+not|mustn'?t|must\s+not|shouldn'?t|never|won'?t)\s+(?:eat|have|drink|consume|take|digest)|"
+            rf"(?:get|gets|gives?\s+me|have|had|causes?|triggers?)\s+(?:a\s+)?(?:rashes?|hives?|allergy|allergic\s+reaction|reaction|swelling|itching|stomach\s*ache|upset\s+stomach|sick)\s+(?:from|to|with)|"
+            rf"sick\s+from|rash(?:es)?\s+from|hives?\s+from)\s+(?:any\s+)?{esc_k}(?:[\s,.!?]|$)",
+            rf"(?:^|[\s,]){esc_k}[\s-]+(?:free|allergy|intolerant|intolerance|makes?\s+me\s+sick|gives?\s+me\s+(?:a\s+)?rash(?:es)?|upsets?\s+my\s+stomach|se\s+allergy|ki\s+allergy|allergy\s+hai|nahi|mat\s+daa?l(?:na|o)?|mana\s+hai|ke\s+bina|नहीं|से\s+एलर्जी|की\s+एलर्जी)(?:[\s,.!?]|$)",
         )
         if any(re.search(p, ml) for p in cues):
             found_algs.append(ALLERGEN_SYNONYMS[k])
@@ -290,19 +294,30 @@ def _extract_session_safety(message: str) -> tuple[str | None, list[str]]:
 
 
 def _strip_negated_clauses(message: str) -> str:
-    """For 'don't order dosa, get me biryani', strip the negated clause so ONLY 'biryani' is searched."""
+    """Strip both leading ('don't order biryani, get me dosa') and trailing ('order dosa, not biryani') negations."""
     s = message.strip()
-    patterns = (
-        r"(?i)\b(?:don'?t|do not|never|skip|avoid|not)\s+(?:order|get|add|give|bring|want|have)(?:\s+me)?\s+[^,;.]+?(?:,\s*|\s+but\s+|\s+instead\s+)",
-        r"(?i)\binstead\s+of\s+[^,;.]+?,\s*",
-        r"(?i)\bnot\s+[a-z][a-z\s]{1,25}?,\s*(?:get|order|give|bring|i want)",
+    # 1. Leading negated action clauses: "don't order biryani, get me dosa" / "skip pizza and order dosa"
+    s = re.sub(
+        r"(?i)\b(?:don'?t|do\s+not|never|skip|avoid)\s+(?:order|get|add|give|bring|want|have)(?:\s+me)?\s+[^,;.]+?(?:,\s*|\s+but\s+|\s+instead\s+|\s+and\s+)",
+        " ",
+        s,
     )
-    for pat in patterns:
-        if re.search(pat, s):
-            if "instead of" in pat or "don'?t" in pat:
-                s = re.sub(pat, " ", s)
-            else:
-                s = re.sub(pat, lambda m: m.group(0).split(",")[-1].strip() + " ", s)
+    # 2. Leading "instead of X," / "rather than X,"
+    s = re.sub(r"(?i)\b(?:instead\s+of|rather\s+than)\s+[^,;.]+?,\s*", " ", s)
+    # 3. Leading short negation: "no biryani, give me masala dosa" / "not biryani, get dosa"
+    s = re.sub(
+        r"(?i)^\s*(?:no|not)\s+[a-z][a-z\s]{1,28}?,\s*(?=(?:get|order|give|bring|send|make|add|i\s+want|i'?d\s+like)\b)",
+        " ",
+        s,
+    )
+    # 4. Trailing negation: "order dosa, not biryani" / "order dosa not biryani" / "order dosa instead of biryani"
+    s = re.sub(
+        r"(?i)(?:,\s*|\s+)(?:but\s+)?(?:not|instead\s+of|rather\s+than|no)\s+[a-z][a-z\s]{1,30}?[.!]*\s*$",
+        " ",
+        s,
+    )
+    # 5. Trailing Hinglish negation: "dosa chahiye, biryani nahi"
+    s = re.sub(r"(?i),\s*[a-z][a-z\s]{1,25}?\s+nahi[.!]*\s*$", " ", s)
     return re.sub(r"\s{2,}", " ", s).strip()
 
 
@@ -364,7 +379,7 @@ def _answer_info_question(db: Session, user: User, message: str) -> str:
 
 
 def _extract_cuisine(message: str) -> str | None:
-    ml = message.lower()
+    ml = _strip_negated_clauses(message).lower()
     for c in _CUISINE_NAMES:
         if c.lower() in ml or (c == "Desserts" and "dessert" in ml):
             return c
@@ -411,6 +426,37 @@ def _dish_matches_tokens(dish_name: str, req_tokens: list[str]) -> bool:
 
 def _is_decline_message(message: str) -> bool:
     return bool(_DECLINE_RE.match(message.strip()))
+
+
+_SOFT_ACK_RE = re.compile(
+    r"^\s*(?:ok|okay|k|kk|sure|fine|alright|all right|got it|sounds good|cool|nice|great|thanks|thank you|"
+    r"thik hai|theek hai|acha|accha|sahi hai|okay thanks|ok thanks)[.!,\s]*$",
+    re.IGNORECASE,
+)
+
+
+def _is_soft_ack_message(message: str) -> bool:
+    """True for soft acknowledgments like 'ok' / 'sure' that must NOT place an order OR add another dish."""
+    return bool(_SOFT_ACK_RE.match(message.strip()))
+
+
+def _is_track_order_request(message: str) -> bool:
+    ml = message.strip().lower()
+    if re.search(r"\bORD-[A-Za-z0-9_-]+\b", message, re.IGNORECASE):
+        return "cancel" not in ml
+    return bool(
+        re.search(
+            r"\b(?:track\s+(?:my\s+|the\s+|last\s+|latest\s+)?(?:order|delivery|food)|where(?:'s|\s+is)\s+my\s+(?:order|delivery|food)|order\s+status|delivery\s+status|mera\s+order\s+kahan)\b",
+            ml,
+        )
+    )
+
+
+def _is_weather_request(message: str) -> bool:
+    ml = message.strip().lower()
+    return bool(re.search(r"\b(?:weather|temperature|forecast|mausam|barish|rain(?:ing|y)?\s+(?:outside|today|now)?)\b", ml)) and not any(
+        w in ml for w in ("order ", "get me", "add ", "want ", "dinner", "lunch", "breakfast", "snack")
+    )
 
 
 def _is_strict_confirmation(message: str) -> bool:
@@ -469,15 +515,23 @@ def _strip_internal_tags(text: str) -> str:
 
 
 def _is_actionable_order_request(message: str, db: Session) -> bool:
-    """True for clear meal/dish requests (never ambiguous, decline, or pure confirmation)."""
+    """True for clear meal/dish requests (never ambiguous, decline, ack, tracking, weather, or confirmation)."""
     ml = message.strip().lower()
-    if not ml or _is_decline_message(message) or _is_strict_confirmation(message):
+    if (
+        not ml
+        or _is_decline_message(message)
+        or _is_strict_confirmation(message)
+        or _is_soft_ack_message(message)
+        or _is_track_order_request(message)
+        or _is_weather_request(message)
+        or _is_info_question(message)
+    ):
         return False
     if ml in {"something nice", "anything", "surprise me", "hungry", "i am hungry", "food", "hi", "hello", "hey"}:
         return False
-    if "make it two" in ml or "make it 2" in ml or "preview" in ml or "cancel" in ml or "track" in ml:
+    if any(k in ml for k in ("make it two", "make it 2", "preview", "cancel", "track", "view cart", "show my cart", "clear cart", "weather", "mausam")):
         return False
-    if _extract_dish_tokens(message, db):
+    if _extract_dish_tokens(message, db) or _extract_cuisine(message):
         return True
     action_signals = [
         "order ", "get me", "i want ", "i'd like", "lunch", "dinner", "breakfast",
@@ -666,7 +720,7 @@ def _build_system_prompt(
 
 ## Strict Rules
 1. **Ask vs. Act**:
-   - If the request is genuinely ambiguous or missing a target (e.g. "something nice", "make it two" when cart is empty), ask **EXACTLY ONE** short clarifying question. Do NOT add items to cart.
+   - If the request is genuinely ambiguous, non-ordering chat (weather, greetings, questions), or missing a target (e.g. "something nice", "make it two" when cart is empty), ask **EXACTLY ONE** short clarifying question or answer directly. **ONLY** clear ordering requests may call `add_to_cart`.
    - If the user says "no", "nope", "wait", "don't order", do NOT add or order anything; ask what they would like to change.
 2. **Allergen & Diet Safety**:
    - Never add or recommend dishes containing the user's allergens or violating their effective diet (including restrictions stated earlier in chat!).
@@ -726,12 +780,60 @@ def _handle_shared_pre_turn(
     """Shared deterministic guardrails executed identically in BOTH Gemini and fallback modes."""
     ml = message.strip().lower()
 
+    # Bug 1a: Explicit order tracking -> ALWAYS call track_order, NEVER touch the cart!
+    if _is_track_order_request(message):
+        oid_match = re.search(r"\b(ORD-[A-Za-z0-9_-]+)\b", message, re.IGNORECASE)
+        target_oid = oid_match.group(1).upper() if oid_match else None
+        if not target_oid:
+            past = call_tool("get_past_orders", {"limit": 1})
+            orders = past.get("orders") or []
+            if orders:
+                target_oid = orders[0].get("order_id") or orders[0].get("id")
+        if not target_oid:
+            return _pack_result(
+                "You don't have any orders to track yet. Tell me what you'd like to order when you're ready!",
+                [],
+                None,
+                t0,
+                model_name,
+            )
+        tracked = call_tool("track_order", {"order_id": target_oid})
+        if tracked.get("ok"):
+            reply = (
+                f"📦 Order **{tracked['order_id']}** from **{tracked.get('restaurant_name', 'Restaurant')}** "
+                f"is currently **{tracked.get('status')}** "
+                f"(Total: ₹{tracked.get('total_amount')}, ETA: ~{tracked.get('eta_minutes')} mins)."
+            )
+        else:
+            reply = tracked.get("error", f"Could not find order `{target_oid}`.")
+        return _pack_result(reply, [], None, t0, model_name)
+
+    # Bug 1b: Weather questions -> answer cleanly without creating or changing a cart!
+    if _is_weather_request(message):
+        return _pack_result(
+            f"I can't read a live forecast directly inside chat right now, though the Home page shows live Open-Meteo weather suggestions for **{user.city}**. Nothing was added to your cart — let me know if you'd like me to order something warm or light!",
+            [],
+            None,
+            t0,
+            model_name,
+        )
+
     # Bug 2: Explicit 'no' / decline -> never add or order anything, ask what to change
     if _is_decline_message(message):
         return _pack_result(
             "Okay, I won't add or place anything. What would you like to change?",
             [],
             None,
+            t0,
+            model_name,
+        )
+
+    # Bug 2 (new): Soft acknowledgment like "ok" / "okay" after a preview -> NEVER add another dish or auto-place!
+    if active_preview and _is_soft_ack_message(message):
+        return _pack_result(
+            f"I haven't placed your order yet (preview for **₹{active_preview['total_amount']}**, `{active_preview['confirmation_id']}`). Reply **yes** to place it, or tell me what you'd like to change.",
+            [],
+            active_preview,
             t0,
             model_name,
         )
@@ -760,13 +862,12 @@ def _handle_shared_pre_turn(
                 )
                 return _pack_result(reply, [], pv, t0, model_name)
 
-    # Bug 7: Do NOT silently stack a new order request on a non-empty cart — ask replace vs add!
+    # Bug 3 & Bug 7: Do NOT silently stack a new order request on a non-empty cart (even if a preview exists!) — ask replace vs add!
     ml_low = message.strip().lower()
     explicitly_adding = any(p in ml_low for p in ("also add", "add another", "add to my cart", "add to cart", "along with"))
     explicitly_replacing = any(p in ml_low for p in ("replace", "swap", "instead of"))
     if (
         cart.get("item_count", 0) > 0
-        and not active_preview
         and not explicitly_adding
         and not explicitly_replacing
         and not _is_info_question(message)
@@ -782,7 +883,7 @@ def _handle_shared_pre_turn(
         return _pack_result(
             f"You already have **{existing}** (₹{cart['total_amount']}) in your cart. Should I replace it or add this to your cart?",
             [],
-            None,
+            active_preview,
             t0,
             model_name,
         )
@@ -931,6 +1032,16 @@ async def _run_fallback_agent(
             if pv and pv.get("ok"):
                 return _pack_result(_format_preview_reply(pv, restaurant_name=r0["name"], note=note), trace, pv, t0, "fallback-deterministic")
         return _pack_result("I couldn't find a safe dish at that restaurant. Which restaurant would you like to check instead?", trace, None, t0, "fallback-deterministic")
+
+    # Bug 1c: Only clear ordering requests may change the cart!
+    if not _is_actionable_order_request(message, db) and not re.search(r"\bfrom\s+[a-z\s]+\d+\b", msg_l):
+        return _pack_result(
+            "Nothing was added to your cart. Tell me what dish or cuisine you'd like to order, or ask to track an order!",
+            trace,
+            active_preview,
+            t0,
+            "fallback-deterministic",
+        )
 
     # 8. General dataset-driven dish / cuisine / constraint matching (ZERO sample-intent hacks!)
     max_total = _extract_max_total(message)

@@ -9,20 +9,57 @@ from __future__ import annotations
 
 import logging
 import re
+import threading
 import time
+from collections import deque
 
-from fastapi import APIRouter, File, Form, UploadFile
+from fastapi import APIRouter, Depends, File, Form, UploadFile
 from fastapi.responses import JSONResponse
 from google import genai
 from google.genai import types
 
 from app.config import get_settings
+from app.models import User
+from app.security import get_current_user
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/voice", tags=["voice"])
 
 MAX_AUDIO_BYTES = 8 * 1024 * 1024  # 8 MB safety limit (~5-8 min of opus audio)
+
+# Per-user sliding-window rate limits to protect Gemini audio quota
+VOICE_RATE_LIMIT_PER_MIN = 10
+VOICE_RATE_LIMIT_PER_HOUR = 60
+_rl_lock = threading.Lock()
+_rl_buckets: dict[int, deque[float]] = {}
+
+
+def reset_voice_rate_limiter() -> None:
+    """Clear in-memory voice rate-limit buckets (used by automated tests)."""
+    with _rl_lock:
+        _rl_buckets.clear()
+
+
+def _check_voice_rate_limit(user_id: int) -> int | None:
+    """Return Retry-After seconds if rate-limited, otherwise None and record the request."""
+    now = time.monotonic()
+    with _rl_lock:
+        bucket = _rl_buckets.setdefault(user_id, deque())
+        cutoff_hour = now - 3600.0
+        while bucket and bucket[0] <= cutoff_hour:
+            bucket.popleft()
+
+        recent_min = [t for t in bucket if t > now - 60.0]
+        if len(recent_min) >= VOICE_RATE_LIMIT_PER_MIN:
+            retry_after = max(1, int(60.0 - (now - recent_min[0])) + 1)
+            return retry_after
+        if len(bucket) >= VOICE_RATE_LIMIT_PER_HOUR:
+            retry_after = max(1, int(3600.0 - (now - bucket[0])) + 1)
+            return retry_after
+
+        bucket.append(now)
+        return None
 
 ALLOWED_AUDIO_MIME_TYPES = {
     "audio/webm",
@@ -124,7 +161,20 @@ def _clean_transcript(text: str | None) -> str:
 async def api_voice_transcribe(
     audio: UploadFile = File(...),
     language: str = Form("auto"),
+    user: User = Depends(get_current_user),
 ):
+    retry_after = _check_voice_rate_limit(user.id)
+    if retry_after is not None:
+        return JSONResponse(
+            status_code=429,
+            headers={"Retry-After": str(retry_after)},
+            content={
+                "ok": False,
+                "error": f"Too many voice requests. Please wait {retry_after} seconds and try again.",
+                "fallback_to_browser": False,
+            },
+        )
+
     data = await audio.read()
     if not data:
         return JSONResponse(

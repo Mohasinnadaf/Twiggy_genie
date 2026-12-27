@@ -2265,7 +2265,9 @@ async function _uploadAndTranscribe(session, blob, mime) {
     const form = new FormData();
     form.append("audio", blob, `voice.${_mimeToExt(mime)}`);
     form.append("language", state.language || "auto");
-    const res = await fetch("/api/voice/transcribe", { method: "POST", body: form });
+    const headers = {};
+    if (state.token) headers["Authorization"] = `Bearer ${state.token}`;
+    const res = await fetch("/api/voice/transcribe", { method: "POST", headers, body: form });
     if (!_isCurrentSession(session) || session.cancelled || session.sent) return;
 
     const data = await res.json().catch(() => ({}));
@@ -2273,6 +2275,18 @@ async function _uploadAndTranscribe(session, blob, mime) {
       const text = String(data.transcript || "").trim() || session.liveText.trim();
       _sendVoiceOnce(session, text);
       _endSessionToIdle(session);
+      return;
+    }
+
+    if (res.status === 401) {
+      _endSessionToIdle(session);
+      toast("Please sign in to use voice search.", "err");
+      if (typeof openAuthModal === "function") openAuthModal("login");
+      return;
+    }
+    if (res.status === 429) {
+      _endSessionToIdle(session);
+      toast(data.error || "Too many voice requests. Please wait a moment and try again.", "err");
       return;
     }
 
@@ -2342,6 +2356,12 @@ window.startVoice = async (inputId, autoSend = false) => {
 
   if (!window.isSecureContext && !["localhost", "127.0.0.1"].includes(location.hostname)) {
     toast("Microphone access requires HTTPS or localhost.", "err");
+    return;
+  }
+
+  if (!state.token) {
+    toast("Please sign in to use voice search.", "err");
+    if (typeof openAuthModal === "function") openAuthModal("login");
     return;
   }
 

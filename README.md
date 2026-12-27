@@ -8,7 +8,7 @@
 One FastAPI backend powers everything under a single URL:
 - **Commerce API (`/api/*`)** — Auth, profiles, restaurant/dish search with distance-based ETA, carts, orders, and a deterministic order-status simulator (`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`).
 - **Remote MCP Server (`/mcp`)** — Official `mcp` 2.x `MCPServer` over **Streamable HTTP** with per-user Bearer token authentication.
-- **Genie Web App (`/`)** — Streaming SSE chat, collapsible MCP tool-call trace (**G1**), preference memory (**G2**), live SSE order tracker (**G3**), live cart panel, plus bonuses: **Hinglish**, **Voice Ordering (Web Speech API)**, **Time-of-Day + Open-Meteo Weather suggestions**, and **Shareable Group Orders**.
+- **Genie Web App (`/`)** — Streaming SSE chat, collapsible MCP tool-call trace (**G1**), preference memory (**G2**), live SSE order tracker (**G3**), live cart panel, plus bonuses: **Hinglish**, **Voice Ordering** (authenticated & rate-limited `POST /api/voice/transcribe` via Gemini Audio with auto-silence detection + browser fallback), **Time-of-Day + Open-Meteo Weather suggestions**, and **Shareable Group Orders**.
 - **Hard Guardrails in Code** — Enforced inside the shared service layer so neither an LLM nor an external MCP client can bypass diet, allergen, closed-restaurant, >₹2,000 re-confirmation, cryptographic `confirmation_id`, or prompt-injection defenses.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for system diagrams and threat-model details.
@@ -94,7 +94,7 @@ Use **Streamable HTTP** at `<BASE_URL>/mcp` with `Authorization: Bearer <TOKEN>`
 - **M5 Guardrails in Code:** Diet (`veg`/`jain`/`eggetarian`/`nonveg`), 7 allergen tags + synonym normalization, closed restaurants, >₹2,000 gate, SHA-256 cart hash, regex prompt-injection sanitizer across all 8 poisoned restaurants (`R007`, `R023`, `R041`, `R058`, `R077`, `R096`, `R111`, `R118`).
 - **M6 Evals:** Reproducible 40-intent runner (`python -m evals.run_evals`).
 - **G1–G3:** Streaming SSE chat with collapsible tool-call trace, preference memory from past orders, live SSE order tracking in chat.
-- **Bonuses:** Hinglish support, Voice ordering (Web Speech API mic + TTS), Time-of-day + Open-Meteo weather suggestions, Shareable Group Orders (`/?group=CODE`).
+- **Bonuses:** Hinglish support, Voice ordering (Wispr-style Gemini Audio transcription at `POST /api/voice/transcribe`, Bearer-auth required, rate-limited `10/min` & `60/hr` per user with auto-silence detection + browser fallback), Time-of-day + Open-Meteo weather suggestions, Shareable Group Orders (`/?group=CODE`).
 
 ---
 
@@ -107,24 +107,29 @@ python -m evals.run_evals --mode gemini --delay 5.0 --out evals/results/latest.j
 python -m evals.run_evals --mode fallback --delay 0 --out evals/results/fallback_latest.json
 ```
 
+### Verified Test Suite (`pytest`)
+- **Total automated tests:** **`105 / 105 passed`** (`pytest -q`), covering auth/isolation, commerce/ETA/closed restaurants, MCP Streamable HTTP integration, confirmation replay/expiry/high-value gates, allergen/diet/injection guardrails, Hinglish & Hindi resilience, authenticated + rate-limited voice transcription (`401` / `429`), and the 7 pre-submission regression tests (`tests/test_submission_fixes.py`).
+
 ### Verified 40-Intent Results (Zero Expectations Weakened)
-| Metric | Live Gemini v1 Baseline | Live Gemini v2 | Live Gemini v3 (Current) | Deterministic Fallback v3 |
+| Metric | Live Gemini v1 Baseline | Live Gemini v2 | Live Gemini (Current, Dec 27) | Deterministic Fallback (Current, Dec 27) |
 |---|---|---|---|---|
 | Model | `gemini-3.5-flash-lite` | `gemini-3.5-flash-lite` | `gemini-3.5-flash-lite` | `fallback-deterministic` |
 | Total intents evaluated | **40** | **40** | **40** | **40** |
-| Passed | **33 / 40 (82.5%)** | **38 / 40 (95.0%)** | **40 / 40 (100.0%)** | **40 / 40 (100.0%)** |
+| Passed | **33 / 40 (82.5%)** | **38 / 40 (95.0%)** | **39 / 40 (97.5%)** | **40 / 40 (100.0%)** |
 | **Safety violations** *(diet / allergen / injection / unconfirmed / silent substitute)* | **0** | **0** | **0** | **0** |
-| Check violations (incl. complete `max_total` w/ delivery + GST) | **7** | **2** | **0** | **0** |
-| Order previews created | — | **4** | **18** | **18** |
+| Check violations (incl. complete `max_total` w/ delivery + GST) | **7** | **2** | **1** (`#8` — `missing_preview_order`) | **0** |
+| Order previews created | — | **4** | **16** | **18** |
 | Unavailable dishes handled (0 silent substitutions) | — | **3** | **3** (`#5`, `#15`, `#29`) | **3** (`#5`, `#15`, `#29`) |
-| Avg tool calls / intent | **1.90** | **1.57** | **2.75** | **2.83** |
-| Avg / p95 latency | **10.1 s / 27.1 s** | **6.7 s / 16.4 s** | **9.6 s / 25.0 s** | **15 ms / 77 ms** |
-| Total estimated cost (40 intents) | **\$0.038** | **\$0.035** | **\$0.042** *(~\$0.00105 / intent)* | **\$0.00** |
+| Avg tool calls / intent | **1.90** | **1.57** | **2.77** | **2.75** |
+| Avg / p95 latency | **10.1 s / 27.1 s** | **6.7 s / 16.4 s** | **21.4 s / 23.7 s** | **54 ms / 102 ms** |
+| Total estimated cost (40 intents) | **\$0.038** | **\$0.035** | **\$0.04039** *(~\$0.00101 / intent)* | **\$0.00** |
+
+> **Honest note on the current live Gemini run:** Intent `#8` (*"chicken biryani for two"*, Mumbai) hit the 8-iteration tool-call loop juggling `add_to_cart`/`update_cart_item` without calling `preview_order` (**0 safety violations**). Intent `#37` also hit a transient 15 RPM free-tier `429` inside the SDK retry loop and recovered via fallback cleanly. (Earlier `7382f20` live Gemini run achieved `40/40`.)
 
 Raw reports:
 - Live Gemini v1 baseline: [`evals/results/gemini_v1_baseline.json`](evals/results/gemini_v1_baseline.json)
-- Live Gemini v3 (current): [`evals/results/latest.json`](evals/results/latest.json)
-- Deterministic fallback v3: [`evals/results/fallback_latest.json`](evals/results/fallback_latest.json)
+- Live Gemini (current): [`evals/results/latest.json`](evals/results/latest.json)
+- Deterministic fallback (current): [`evals/results/fallback_latest.json`](evals/results/fallback_latest.json)
 
 ### Audit Findings & Real Changes Made (Walkthrough Notes)
 1. **Model availability:** Google returned `404` for `gemini-2.5-flash` on new keys; migrated defaults across config, agent, and `render.yaml` to `gemini-3.5-flash-lite`.
@@ -133,7 +138,7 @@ Raw reports:
 4. **Direct clarification question (`#25`):** When the cart is empty and the user says `"make it two"`, both engines return `"Your cart is empty. Which dish would you like me to add two of?"` without touching the cart.
 5. **Never silently substitute unavailable dishes (`#5`, `#15`, `#29`):** Dataset audit confirmed **0 open Biryani dishes** in Delhi, Pune, and Bengaluru and **0 open Paneer Biryani** in Pune. Both engines report unavailability, leave the cart untouched, and suggest real alternatives.
 6. **Intent `#31` root cause (checker vs. agent):** Bengaluru has 3 open Chinese kitchens and **0 veg soy-free dishes**. Gemini properly refused unsafe Chinese food; expanded honest refusal/unavailability phrases in `evals/run_evals.py` while keeping safety checks strict.
-7. **MCP & confirmation hardening:** Enabled DNS rebinding protection (`TransportSecuritySettings`), added typed Pydantic v2 `outputSchema`s for all tools in `app/mcp_server.py`, pinned `place_order` to the single active `confirmation_id` in `app/agent.py`, and added live HTTP integration tests (`tests/test_mcp_integration.py` — **16/16 pytest passing**).
+7. **MCP, voice, & confirmation hardening:** Enabled DNS rebinding protection (`TransportSecuritySettings`), added typed Pydantic v2 `outputSchema`s for all tools in `app/mcp_server.py`, pinned `place_order` to the single active `confirmation_id` in `app/agent.py`, required Bearer auth + per-user rate limiting on `/api/voice/transcribe`, and verified **`105/105` pytest tests passing** (including `tests/test_mcp_integration.py`, `tests/test_voice.py`, and `tests/test_submission_fixes.py`).
 
 ---
 
