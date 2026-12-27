@@ -1,5 +1,9 @@
 # Twiggy Genie 🧞
 
+Live app: https://twiggy-genie-oyh0.onrender.com  
+MCP endpoint: https://twiggy-genie-oyh0.onrender.com/mcp  
+Test token: POST https://twiggy-genie-oyh0.onrender.com/api/eval/token
+
 > Order food safely from any AI assistant over **MCP**, or through **Genie** — Twiggy's streaming AI chat web app.  
 > Built for **India AI Open — Round 2 (AI Engineer · Build)**.
 
