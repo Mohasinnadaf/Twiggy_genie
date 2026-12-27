@@ -932,10 +932,151 @@ async def _run_fallback_agent(
         return res
 
     hinglish = language == "hinglish" or any(
-        w in msg_l for w in ["bhej", "thoda", "kam ", "kar do", "haan", "chahiye", "khana", "mangwa", "ke andar", "ke neeche", "tak"]
+        w in msg_l for w in ["bhej", "thoda", "kam ", "kar do", "haan", "chahiye", "khana", "mangwa", "ke andar", "ke neeche", "tak", "hata", "hatado", "badal", "jod"]
     )
     cart = call_tool("view_cart", {})
     active_preview = _get_active_preview(history)
+
+    # Fallback action 1: "cancel my order" / "order cancel kar do" (and explicit "cancel ORD-...")
+    _cancel_oid_m = re.search(r"\b(ORD-[A-Za-z0-9_-]+)\b", message, re.IGNORECASE)
+    _is_cancel_order_cmd = (
+        (_cancel_oid_m is not None and re.search(r"\b(?:cancel|radd)\b", msg_l))
+        or bool(
+            re.search(
+                r"^(?:please\s+)?(?:(?:cancel\s+(?:my|the|last|latest)\s+order)|(?:(?:mera\s+)?order\s+cancel(?:\s+kar\s*do|\s+karo|\s+karde)?)|(?:cancel\s+order\s+(?:kar\s*do|karo))|(?:mera\s+order\s+radd\s+kar\s*do))[.!,\s]*$",
+                msg_l,
+            )
+        )
+    )
+    if _is_cancel_order_cmd:
+        if _cancel_oid_m:
+            target_oid = _cancel_oid_m.group(1).upper()
+            cres = call_tool("cancel_order", {"order_id": target_oid})
+            if cres.get("ok"):
+                reply = (
+                    f"Order **{target_oid}** cancel kar diya gaya hai."
+                    if hinglish
+                    else f"Order **{target_oid}** has been cancelled."
+                )
+            else:
+                reply = cres.get("error", f"Could not cancel order `{target_oid}`.")
+            return _pack_result(reply, trace, None, t0, "fallback-deterministic")
+
+        past = call_tool("get_past_orders", {"limit": 20})
+        active_orders = [
+            o for o in (past.get("orders") or [])
+            if o.get("cancellable") or o.get("status") in {"PLACED", "ACCEPTED", "PREPARING"}
+        ]
+        if not active_orders:
+            reply = (
+                "Abhi koi active order cancel karne ke liye nahi hai."
+                if hinglish
+                else "You don't have any active orders that can be cancelled right now."
+            )
+            return _pack_result(reply, trace, None, t0, "fallback-deterministic")
+        if len(active_orders) == 1:
+            oid = active_orders[0].get("order_id") or active_orders[0].get("id")
+            cres = call_tool("cancel_order", {"order_id": oid})
+            if cres.get("ok"):
+                reply = (
+                    f"Aapka order **{oid}** ({active_orders[0].get('restaurant_name', '')}) cancel kar diya gaya hai."
+                    if hinglish
+                    else f"Cancelled your active order **{oid}** from **{active_orders[0].get('restaurant_name', 'Restaurant')}**."
+                )
+            else:
+                reply = cres.get("error", f"Could not cancel order `{oid}`.")
+            return _pack_result(reply, trace, None, t0, "fallback-deterministic")
+
+        lines = [
+            f"- **{o.get('order_id') or o.get('id')}** — {o.get('restaurant_name', 'Restaurant')} ({o.get('status')}, ₹{o.get('total_amount')})"
+            for o in active_orders
+        ]
+        header = "Aapke paas kai active orders hain. Kaunsa order cancel karna hai?\n" if hinglish else "You have multiple active orders. Which one would you like to cancel?\n"
+        return _pack_result(header + "\n".join(lines), trace, None, t0, "fallback-deterministic")
+
+    # Fallback action 2: "remove it" / "hata do" -> removes the last added cart item & shows updated cart
+    if re.search(
+        r"^(?:please\s+)?(?:remove(?:\s+(?:it|that|this|last(?:\s+item)?|the\s+last\s+item|kar\s*do|karo))?|delete\s+(?:it|that|last(?:\s+item)?)|drop\s+it|(?:ise|isko|ye|yeh|last\s+item)?\s*(?:hata\s*do|hatado|hatao|nikal\s*do))[.!,\s]*$",
+        msg_l,
+    ):
+        items = cart.get("items") or []
+        if not items:
+            reply = (
+                "Aapka cart pehle se khali hai — hatane ke liye kuch nahi hai."
+                if hinglish
+                else "Your cart is already empty — there's nothing to remove."
+            )
+            return _pack_result(reply, trace, None, t0, "fallback-deterministic")
+        last_item = items[-1]
+        upd = call_tool("update_cart_item", {"dish_id": last_item["dish_id"], "quantity": 0})
+        new_items = upd.get("items") or []
+        if not new_items:
+            reply = (
+                f"**{last_item['name']}** cart se hata diya gaya hai. Ab aapka cart khali hai."
+                if hinglish
+                else f"Removed **{last_item['name']}**. Your cart is now empty."
+            )
+        else:
+            lines = [f"- {i['quantity']}× **{i['name']}** (₹{i['line_total']})" for i in new_items]
+            intro = f"**{last_item['name']}** hata diya gaya hai. Naya cart:\n" if hinglish else f"Removed **{last_item['name']}**. Updated cart:\n"
+            reply = intro + "\n".join(lines) + f"\n**Total:** ₹{upd.get('total_amount', 0)}"
+        return _pack_result(reply, trace, None, t0, "fallback-deterministic")
+
+    # Fallback action 3: "replace" / "add" reply right after "Should I replace it or add this to your cart?"
+    _replace_choice = bool(re.search(r"^(?:please\s+)?(?:replace(?:\s+(?:it|kar\s*do|karo))?|badal\s*do|swap(?:\s+it)?)[.!,\s]*$", msg_l))
+    _add_choice = bool(re.search(r"^(?:please\s+)?(?:add(?:\s+(?:it|this|kar\s*do|karo))?|jod\s*do|also\s+add(?:\s+it)?)[.!,\s]*$", msg_l))
+    if (_replace_choice or _add_choice) and history:
+        prompt_idx = next(
+            (i for i in range(len(history) - 1, -1, -1) if history[i].role == "assistant" and "replace it or add this" in (history[i].content or "").lower()),
+            None,
+        )
+        pending_msg = None
+        if prompt_idx is not None:
+            for j in range(prompt_idx - 1, -1, -1):
+                if history[j].role == "user":
+                    pending_msg = history[j].content
+                    break
+        if pending_msg:
+            p_max_total = _extract_max_total(pending_msg)
+            p_qty = _extract_requested_qty(pending_msg)
+            p_tokens = _extract_dish_tokens(pending_msg, db)
+            p_cuisine = _extract_cuisine(pending_msg)
+            p_outcome = _catalog_search_outcome(db, user, pending_msg, eff_diet, eff_allergens, p_max_total, p_qty, p_cuisine, p_tokens)
+            if p_outcome["status"] == "match":
+                d0, r0 = p_outcome["dish"], p_outcome["restaurant"]
+                if _replace_choice:
+                    call_tool("clear_cart", {})
+                add_res = call_tool("add_to_cart", {"dish_id": d0.id, "quantity": p_qty})
+                if add_res.get("ok"):
+                    pv = call_tool("preview_order", {})
+                    if pv.get("ok"):
+                        if _replace_choice:
+                            intro = (
+                                "Cart replace karke naya preview taiyaar hai:"
+                                if hinglish
+                                else f"Replaced your cart with **{d0.name}**. Here is your new preview:"
+                            )
+                        else:
+                            intro = (
+                                "Aapke cart mein add karke naya preview taiyaar hai:"
+                                if hinglish
+                                else f"Added **{d0.name}** to your cart. Here is your new preview:"
+                            )
+                        return _pack_result(
+                            _format_preview_reply(pv, intro=intro, restaurant_name=r0.name, requested_max_total=p_max_total),
+                            trace,
+                            pv,
+                            t0,
+                            "fallback-deterministic",
+                        )
+                return _pack_result(add_res.get("error", "Could not update your cart."), trace, None, t0, "fallback-deterministic")
+            if p_outcome["status"] == "safety_blocked":
+                return _pack_result(f"🛡️ I can't add that because it violates your safety rules ({' '.join(p_outcome['reasons'])}).", trace, None, t0, "fallback-deterministic")
+            if p_outcome["status"] == "unavailable":
+                label = (" ".join(p_tokens) or p_cuisine or "that dish").title()
+                return _pack_result(f"**{label}** is currently not available at open restaurants in {user.city}. Your cart was not changed.", trace, None, t0, "fallback-deterministic")
+            if p_outcome["status"] == "over_budget":
+                return _pack_result(f"I couldn't find a safe match within **₹{p_max_total}** (incl. delivery & GST). Your cart was not changed.", trace, None, t0, "fallback-deterministic")
 
     # Shared decline / empty-cart "make it two" / "yes but make it two"
     early = _handle_shared_pre_turn(db, user, session_id, message, cart, active_preview, call_tool, t0, "fallback-deterministic")
